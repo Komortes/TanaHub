@@ -2,7 +2,7 @@
 
 Changes are recorded here for each release.
 
-## 0.1.5 preview (unreleased)
+## [0.1.5 preview](https://github.com/Komortes/TanaHub/releases/tag/v0.1.5) — 2026-12-13
 
 ### Added
 

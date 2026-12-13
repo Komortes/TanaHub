@@ -1,5 +1,36 @@
 # Autonomous development progress
 
+## 0.1.5 Preview — 13 December 2026
+
+Published [0.1.5 Preview](https://github.com/Komortes/TanaHub/releases/tag/v0.1.5)
+at 14:18:18 UTC from [4ee001c](https://github.com/Komortes/TanaHub/commit/4ee001c3d09290a2bd732ab58da3dd122d9b8911).
+The [release workflow](https://github.com/Komortes/TanaHub/actions/runs/49118085924)
+passed all eight jobs and packaged the three desktop platforms.
+
+- [CI on main](https://github.com/Komortes/TanaHub/actions/runs/49120578081)
+  passed 370 Chromium scenarios and, on each platform, 427 .NET tests,
+  eight Rust tests and a self-contained core check.
+- Verified all 13 GitHub assets against their sizes and SHA-256 digests.
+  The public key from 0.1.4 verified the macOS update archive, the Windows
+  installer and both Linux packages. The [Preview channel](https://github.com/Komortes/TanaHub/actions/runs/49120560885)
+  published the matching URLs, signatures, notes and release time. The release
+  page and all 13 assets were accessible without signing in.
+- On Apple Silicon running macOS 27.2, checked the DMG and compared its app
+  with the update archive. Opened a CBZ in the packaged app, resumed a
+  right-to-left spread at 125% zoom and checked keyboard navigation.
+- Updated an isolated 0.1.4 installation through the public Preview channel.
+  The startup notice offered 0.1.5, the app verified the download and
+  restarted into 0.1.5. The installed files matched the DMG. Both test
+  titles, progress, ratings, notes, reviews, tags, lists, dates and settings
+  survived the upgrade. The library passed SQLite integrity checks.
+- Ran the cores from the DEB and AppImage in isolated Linux x64 containers.
+  Both returned all seven original JPEGs, restored the bookmark and left
+  the tracked title's progress intact. Verified the 0.1.5 version resources
+  in the Windows NSIS installer and its x64 client and core.
+- Windows and Linux still need interactive installation checks. The macOS
+  app has an ad hoc signature and no notarization. The Windows installer
+  is unsigned.
+
 ## Reader controls, local comics and episode sources — 13 December 2026
 
 - [x] Added [local CBZ reading](docs/reading.md#open-a-comic-on-this-computer)
