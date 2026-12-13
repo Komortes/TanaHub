@@ -4,11 +4,11 @@ TanaHub keeps your library on your computer. You do not need an account, an AniL
 
 ## Install or run
 
-Download **TanaHub 0.1.4 Preview** from the [release page](https://github.com/Komortes/TanaHub/releases/tag/v0.1.4). Use the package for your OS and architecture. Packaged builds include the .NET runtime; you do not need Node, Rust or a .NET SDK.
+Download **TanaHub 0.1.5 Preview** from the [release page](https://github.com/Komortes/TanaHub/releases/tag/v0.1.5). Use the package for your OS and architecture. Packaged builds include the .NET runtime; you do not need Node, Rust or a .NET SDK.
 
 - **Apple Silicon macOS 15+:** open the `.dmg`, then drag TanaHub to Applications. The preview is ad-hoc signed and not notarized. If Gatekeeper blocks it, attempt to open it once, then use **System Settings → Privacy & Security → Open Anyway** for TanaHub if you trust this download. Do not disable Gatekeeper globally. Intel Macs are not included in this preview.
 - **Windows x64:** run the `.exe` installer. It is unsigned, so SmartScreen may warn about an unrecognized app; **More info → Run anyway** is available when allowed by your system policy. WebView2 may be downloaded during setup if missing.
-- **Linux x64:** install the `.deb` with `sudo apt install ./TanaHub-0.1.4-linux-x64.deb`, or mark the `.AppImage` executable with `chmod +x TanaHub-0.1.4-linux-x64.AppImage` and launch it. AppImage requires FUSE 2 support; on Ubuntu 22.04 install `libfuse2` if needed. On systems without FUSE, `./TanaHub-0.1.4-linux-x64.AppImage --appimage-extract-and-run` is an alternative.
+- **Linux x64:** install the `.deb` with `sudo apt install ./TanaHub-0.1.5-linux-x64.deb`, or mark the `.AppImage` executable with `chmod +x TanaHub-0.1.5-linux-x64.AppImage` and launch it. AppImage requires FUSE 2 support; on Ubuntu 22.04 install `libfuse2` if needed. On systems without FUSE, `./TanaHub-0.1.5-linux-x64.AppImage --appimage-extract-and-run` is an alternative.
 
 Each platform has a `SHA256SUMS.txt` asset; [verify checksums](release.md#signing-and-validation-limits) if desired. macOS startup and editing have been exercised interactively. Windows/Linux packages have automated native build and core checks; interactive installation and full end-to-end validation remain preview limitations. Linux packages are built on Ubuntu 22.04; compatibility with older distributions is unverified.
 
@@ -39,10 +39,7 @@ TanaHub keeps unsaved notes, reviews, tags, lists, dates and progress drafts in 
 
 Tracking is saved locally. Catalog and recognition providers can fail or apply rate limits without deleting your library. Previously loaded catalog data is available through the offline cache when enabled; titles not yet cached still need a connection.
 
-## Current development branch (unreleased)
-
-The following features are available in the current source checkout. They are not
-included in the published **0.1.4 Preview** installers linked above.
+## Using the library and reader
 
 - **Episode and chapter tags** show totals in Discover. Saved cards combine
   progress and total, for example **EP 12/25**. A dash means the catalog

@@ -1,8 +1,7 @@
 # Reading manga and finding episodes
 
-These features are in the current Tauri source build. The published 0.1.4
-Preview predates them. [Run from source](../README.md#run-from-source) to try
-them. The library and catalog work without a reading connection.
+The reader and episode links are available in [TanaHub 0.1.5 Preview](releases/0.1.5.md).
+The library, catalog and local CBZ reader work without a reading server.
 
 | What you have | Where to start | Where the content opens |
 |---|---|---|

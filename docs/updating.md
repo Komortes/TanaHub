@@ -46,10 +46,9 @@ library use. The browser preview and unsupported native package types do not
 request the native update feed. No operating-system notification permission is
 needed.
 
-### Current development branch (unreleased)
+### Update reminders
 
-The following reminder behavior is not included in the published 0.1.4 Preview
-installers. An available-update notice offers **Remind in 24 hours**. This pauses
+Starting in 0.1.5, the update notice offers **Remind in 24 hours**. This pauses
 the notice for that exact version until the displayed deadline, including after
 restarting when browser storage is available. Startup still checks for updates;
 a different version appears immediately. An open window shows the reminder again
@@ -91,7 +90,7 @@ routes:
    and run, from the repository root:
 
    ```sh
-   node scripts/sign-release.mjs artifacts/release-ready /absolute/private/tanahub.key v0.1.4
+   node scripts/sign-release.mjs artifacts/release-ready /absolute/private/tanahub.key v0.1.5
    ```
 
    This signs the macOS app archive, Windows EXE and Linux AppImage, binds their

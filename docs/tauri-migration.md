@@ -72,7 +72,7 @@ same profile while editing its library or cached settings.
   studio/duration/episode or chapter/volume metadata, characters, related titles,
   cached relation notices and refresh, cover lightbox, title copying, recognised
   provider links, expandable synopsis, keyboard focus and browser back navigation.
-- [Reading](reading.md) in the source build supports offline CBZ files from
+- [Reading](reading.md) supports offline CBZ files from
   the desktop picker and chapters from Suwayomi and Komga. Scroll, read by
   page or use spreads. Each file or edition retains its own view and position.
   Settings manages connections independently of the catalog preference.
@@ -81,7 +81,7 @@ same profile while editing its library or cached settings.
   remaining counts/time, confirmed reset and record-all secondary actions,
   shared 0–10 rating modal with draft, Save, Cancel and separate Clear. Notes,
   review, tags and lists have compact summaries and editors opened on demand;
-  closing an editor preserves its draft. Current source builds also retain text,
+  closing an editor preserves its draft. The client also retains text,
   organization, dates and progress drafts across navigation/reload in the same
   window, with session storage and an in-memory fallback. Saved values invalidate
   older drafts; explicit discard/removal clears them. Drafts are not library data
