@@ -9,13 +9,16 @@ export function modal(node: HTMLDialogElement) {
   }
   node.showModal();
   function trapFocus(event: KeyboardEvent) {
-    if (event.key !== 'Tab') return;
-    const controls = [...node.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])')].filter(element => element.getClientRects().length > 0);
-    const first = controls[0];
-    const last = controls.at(-1);
-    if (!first || !last) { event.preventDefault(); return; }
-    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    if (event.key !== 'Tab' || event.defaultPrevented || event.metaKey || event.ctrlKey) return;
+    // macOS WebKit can skip every button and leave the dialog from an interior field.
+    const controls = [...node.querySelectorAll<HTMLElement>('button, input, select, textarea, a[href], summary, [tabindex]')]
+      .filter(element => element.tabIndex >= 0 && !element.matches(':disabled') && !element.closest('[inert]')
+        && element.getClientRects().length > 0 && getComputedStyle(element).visibility === 'visible');
+    event.preventDefault();
+    if (!controls.length) return;
+    const current = controls.findIndex(element => element === document.activeElement);
+    const next = event.shiftKey ? (current <= 0 ? controls.length - 1 : current - 1) : (current + 1) % controls.length;
+    controls[next].focus();
   }
   node.addEventListener('keydown', trapFocus);
   return {

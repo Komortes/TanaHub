@@ -67,7 +67,7 @@ public sealed class InMemoryMediaCatalogService : IMediaCatalogService
 
         if (!string.IsNullOrWhiteSpace(query.SearchText))
         {
-            filtered = filtered.Where(item => MatchesSearchText(item, query.SearchText));
+            filtered = filtered.Where(item => item.Title.FindMatch(query.SearchText) is not null);
         }
 
         filtered = query.Sort switch
@@ -109,13 +109,6 @@ public sealed class InMemoryMediaCatalogService : IMediaCatalogService
             : Task.FromResult(Result<MediaItem>.Success(item));
     }
 
-    private static bool MatchesSearchText(MediaItem item, string searchText)
-    {
-        return Contains(item.Title.Romaji, searchText)
-            || Contains(item.Title.English, searchText)
-            || Contains(item.Title.Native, searchText);
-    }
-
     private static bool HasGenre(MediaItem item, string genre)
     {
         return item.Genres.Any(itemGenre => itemGenre.Equals(genre, StringComparison.OrdinalIgnoreCase));
@@ -129,11 +122,6 @@ public sealed class InMemoryMediaCatalogService : IMediaCatalogService
             "CN" => item.Format == Domain.Enums.MediaFormat.Manhua,
             _ => true
         };
-    }
-
-    private static bool Contains(string? value, string searchText)
-    {
-        return value?.Contains(searchText, StringComparison.OrdinalIgnoreCase) == true;
     }
 
     private static Task<Result<T>> Failure<T>(string message)

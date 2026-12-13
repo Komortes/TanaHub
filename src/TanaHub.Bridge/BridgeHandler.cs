@@ -20,7 +20,8 @@ public sealed partial class BridgeHandler(
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private readonly Dictionary<string, MediaItem> sessionMedia = new(StringComparer.OrdinalIgnoreCase);
 
-    public async Task<string> HandleAsync(string line, CancellationToken cancellationToken = default)
+    public async Task<string> HandleAsync(string line, CancellationToken cancellationToken = default,
+        Action<byte[]>? capturePage = null)
     {
         string? id = null;
         try
@@ -60,6 +61,9 @@ public sealed partial class BridgeHandler(
                 "schedule.notify" => await NotifyScheduleAsync(parameters, cancellationToken),
                 "notifications.support" => Service<INotificationService>().Support,
                 "media.related" => await RelatedAsync(parameters, cancellationToken),
+                "media.watch" => await Service<IWatchLinkService>().LinksAsync(MediaId(parameters), cancellationToken),
+                _ when method.StartsWith("reading.", StringComparison.Ordinal) =>
+                    await ReadingAsync(method, parameters, capturePage != null, cancellationToken),
                 "settings.get" => SettingsDto.From(await SettingsAsync(cancellationToken)),
                 "settings.save" => await SaveSettingsAsync(parameters, cancellationToken),
                 "anilist.connect" => await ConnectAsync(parameters, cancellationToken),
@@ -75,7 +79,16 @@ public sealed partial class BridgeHandler(
                 "updates.check" => await UpdatesAsync(cancellationToken),
                 _ => throw new BridgeException("method_not_found", "Unknown bridge method.")
             };
-            return JsonSerializer.Serialize(new { id, result }, JsonOptions);
+            if (result is byte[] page && capturePage != null)
+            {
+                capturePage(page);
+                return JsonSerializer.Serialize(new { id, binaryLength = page.Length }, JsonOptions);
+            }
+            var response = JsonSerializer.Serialize(new { id, result }, JsonOptions);
+            if (method.StartsWith("reading.", StringComparison.Ordinal)
+                && System.Text.Encoding.UTF8.GetByteCount(response) >= 8 * 1024 * 1024)
+                throw new ReadingException("The response is too large. Try a smaller edition or fewer sources.");
+            return response;
         }
         catch (JsonException)
         {
@@ -84,6 +97,10 @@ public sealed partial class BridgeHandler(
         catch (BridgeException exception)
         {
             return ErrorResponse(id, exception.Code, exception.Message);
+        }
+        catch (ReadingException exception)
+        {
+            return ErrorResponse(id, "provider_error", exception.Message);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -120,27 +137,30 @@ public sealed partial class BridgeHandler(
         }, ct));
         var entries = new List<LibraryEntryDto>(source.Items.Count);
         foreach (var entry in source.Items)
-            entries.Add(await MapEntryAsync(entry, ct));
+        {
+            var media = await FindLocalMediaAsync(entry.MediaId, ct);
+            var title = search.Length > 0 ? media?.Title.FindMatch(search) : null;
+            if (search.Length > 0 && title is null && !MatchesEntry(entry, search)) continue;
+            entries.Add(MapEntry(entry, media, title));
+        }
 
         if (!needsAll)
             return new(entries, page, pageSize, source.TotalCount, HasNextPage(page, pageSize, source.TotalCount));
-        IEnumerable<LibraryEntryDto> matching = entries.Where(entry => search.Length == 0
-            || entry.Media.Title.Contains(search, StringComparison.OrdinalIgnoreCase)
-            || entry.Media.Romaji.Contains(search, StringComparison.OrdinalIgnoreCase)
-            || entry.MediaId.Contains(search, StringComparison.OrdinalIgnoreCase)
-            || entry.Notes?.Contains(search, StringComparison.OrdinalIgnoreCase) == true
-            || entry.Tags.Concat(entry.CustomLists).Any(value => value.Contains(search, StringComparison.OrdinalIgnoreCase)));
-        matching = sort switch
+        IEnumerable<LibraryEntryDto> matching = sort switch
         {
-            "Title" => matching.OrderBy(entry => entry.Media.Title, StringComparer.OrdinalIgnoreCase),
-            "Score" => matching.OrderByDescending(entry => entry.Score ?? -1),
-            "Progress" => matching.OrderByDescending(entry => entry.Progress),
-            _ => matching
+            "Title" => entries.OrderBy(entry => entry.Media.Title, StringComparer.OrdinalIgnoreCase),
+            "Score" => entries.OrderByDescending(entry => entry.Score ?? -1),
+            "Progress" => entries.OrderByDescending(entry => entry.Progress),
+            _ => entries
         };
-        var sorted = matching.ToArray();
-        return new(sorted.Skip((page - 1) * pageSize).Take(pageSize).ToArray(),
-            page, pageSize, sorted.Length, HasNextPage(page, pageSize, sorted.Length));
+        return new(matching.Skip((page - 1) * pageSize).Take(pageSize).ToArray(),
+            page, pageSize, entries.Count, HasNextPage(page, pageSize, entries.Count));
     }
+
+    private static bool MatchesEntry(UserMediaEntry entry, string search) =>
+        entry.MediaId.Contains(search, StringComparison.OrdinalIgnoreCase)
+        || entry.Notes?.Contains(search, StringComparison.OrdinalIgnoreCase) == true
+        || entry.Tags.Concat(entry.CustomLists).Any(value => value.Contains(search, StringComparison.OrdinalIgnoreCase));
 
     private async Task<LibraryEntryDto?> GetLibraryEntryAsync(JsonElement parameters, CancellationToken ct)
     {
@@ -273,9 +293,11 @@ public sealed partial class BridgeHandler(
         return new { mediaId, removed };
     }
 
-    private async Task<LibraryEntryDto> MapEntryAsync(UserMediaEntry entry, CancellationToken ct)
+    private async Task<LibraryEntryDto> MapEntryAsync(UserMediaEntry entry, CancellationToken ct) =>
+        MapEntry(entry, await FindLocalMediaAsync(entry.MediaId, ct));
+
+    private static LibraryEntryDto MapEntry(UserMediaEntry entry, MediaItem? media, string? matchedTitle = null)
     {
-        var media = await FindLocalMediaAsync(entry.MediaId, ct);
         return new(entry.MediaId, entry.MediaType.ToString(),
             entry.Status == MediaListStatus.Current ? "Watching" : entry.Status.ToString(),
             entry.Progress, entry.Score, entry.Notes, entry.Review, entry.UpdatedAt,
@@ -283,6 +305,7 @@ public sealed partial class BridgeHandler(
         {
             Tags = entry.Tags,
             CustomLists = entry.CustomLists,
+            MatchedTitle = matchedTitle == media?.Title.DisplayTitle ? null : matchedTitle,
             StartedAt = entry.StartedAt,
             CompletedAt = entry.CompletedAt
         };

@@ -6,6 +6,15 @@ Changes are recorded here for each release.
 
 ### Added
 
+- Catalog cards show episode or chapter totals in a small tag. Saved cards include progress in the same tag. The chapter list shows page counts where available.
+- [Open CBZ](docs/reading.md#open-a-comic-on-this-computer) in My library reads local comics offline. Select the same file again to resume, even after moving it.
+- The [reader](docs/reading.md#use-the-reader) supports continuous scrolling, gapless strips, single pages and two-page spreads in either direction. It remembers your zoom and position within a page. Hide controls with **F** and move between pages with the slider, keys or gestures.
+- Connect Suwayomi or Komga and link separate editions to a manga. Change chapters inside the reader. **Log +1** is optional.
+- MangaDex title links and name searches offer translation selection and credited chapter links. On AniList anime, **Where to watch** lists available streaming services and episodes. These links open in your browser.
+- In Discover, click the small **+** on a cover to save to Planning. Right-click it or press Down Arrow to choose the starting list. Click the saved icon or a status in My library to change lists in place.
+- Display shows the cover width for the selected layout and has a reset button.
+- Press Cmd+K or Ctrl+K in My library and Discover to focus search, Enter to reach the results and Escape to clear. After a local miss, **Search in Discover** sends the title to the displayed catalog only when chosen.
+- Discover shows which catalog handles the selected media type and links directly to the source setting. Empty searches can keep the title while widening the search or choosing a different catalog.
 - A dedicated Statistics page under Home, with shared anime/manga filtering, local library metrics, charts and direct/back/forward navigation. Home keeps current titles and recommendations first.
 - Light and System appearance choices. System follows OS changes without rewriting the saved preference; existing Dark and High contrast settings remain supported.
 - Settings shows the latest update-check attempt, result and successful check time. Completed history survives restart/offline checks; automatic startup failures remain quiet elsewhere.
@@ -14,6 +23,12 @@ Changes are recorded here for each release.
 
 ### Fixed
 
+- Quick progress and rating changes keep loaded pages when filter membership and the selected sort allow it. Starting a planned title keeps keyboard focus in the filtered collection.
+- Home shows committed progress and ratings even when the next dashboard refresh fails. Reaching a known total disables the increment without changing the saved status.
+- WebKit can save two cleared dates and keeps Tab inside a modal. Pagination errors and removal confirmations stay in view on narrow screens.
+- The Apple Silicon build avoids an intermittent .NET startup crash that could prevent the desktop library from loading.
+- The desktop artwork cache identifies TanaHub when requesting covers. MangaDex rejected requests without an application name.
+- With the offline cache enabled, MangaDex titles keep their names after a restart. Open an older entry online once to restore missing details.
 - Resetting an empty Library or Discover filter returns keyboard focus to search instead of losing it when the reset button disappears.
 - An empty Anime/Manga filter is distinguished from an empty library; Reset filters restores All saved media types.
 - Loading more titles or retrying a partial page preserves keyboard position at the first new title, with safe fallbacks for empty or overlapping pages and no focus theft after navigation.
@@ -35,10 +50,16 @@ Changes are recorded here for each release.
 
 ### Improved
 
+- Compact catalog captions keep their height after adding a title. The shelf, tracking panel and schedule share status icons. A lighter outline keeps artwork visible on hover.
+- Library filters remain visible and individually removable when collapsed. Compact menus keep every status reachable, and search placeholders follow the chosen grid or list layout.
+- Local search also matches titles in their original script and alternative translations supplied by MangaDex.
+- Discover keeps search text when switching collections. Genre, season and ordering controls reflect the active catalog's capabilities.
+- Cards put the progress marker next to the increment and separate personal ratings from community scores. Home names the next episode or chapter to log.
+- A missing cover shows the same initial and muted book colour on the shelf, Home and the title page.
 - Quieter graphite and paper surfaces put cover art first. Navigation separates library browsing from secondary tools and keeps readable labels and usable targets on narrow windows.
 - Home starts with in-progress titles and episode/chapter actions. A separate Statistics view keeps the dashboard focused, with quieter charts and compact activity rows.
 - Title pages distinguish tracking controls, reading and supporting facts. Genres and metadata use plain text; cover-viewer focus and compact poster sizes are preserved.
-- Library and catalog covers sit on a flat shelf with aligned captions, plain status labels and a full-width progress bookmark. List view uses row separators and covers no longer lift or zoom on hover.
+- Library and catalog covers sit on a flat shelf with aligned captions and plain status labels. List view uses row separators and covers no longer lift or zoom on hover.
 - Collection filters use quiet tabs; Discover presets share the controls row when space allows. Search has a clearer boundary and primary controls have larger targets.
 - Settings calls the default theme Dark while preserving saved preferences. The native window starts with the same graphite background as the interface.
 - Schedule uses a timetable with aligned times, day separators and quiet range tabs. Scrollable status/range controls reserve enough room for keyboard focus outlines.

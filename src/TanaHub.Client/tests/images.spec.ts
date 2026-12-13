@@ -52,6 +52,36 @@ test('a failed preview falls back to the original without hiding the cover', asy
   await expect.poll(() => cover.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
 });
 
+test('a missing or unreadable cover keeps its identity and opens the title in either layout', async ({ page, library }) => {
+  const first = library.entries.get('anilist:154587')!;
+  const second = library.entries.get('anilist:101922')!;
+  Object.assign(first.media, { title: '「葬送のフリーレン」', posterUrl: null });
+  Object.assign(second.media, { posterUrl: 'https://uploads.mangadex.org/covers/unavailable.jpg' });
+  for (const entry of [first, second]) library.catalog.set(entry.mediaId, entry.media);
+  await page.route('https://uploads.mangadex.org/**', route => route.fulfill({ contentType: 'text/plain', body: 'Unavailable' }));
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/');
+  const cover = (title: string) => page.getByRole('img', { name: `Cover unavailable for ${title}`, exact: true });
+  const initial = cover(first.media.title);
+  await expect(initial).toHaveText('葬');
+  await expect(cover(second.media.title)).toHaveText('D');
+  const surface = await initial.evaluate(element => getComputedStyle(element).backgroundColor);
+  await page.getByRole('button', { name: 'List view', exact: true }).click();
+  await expect(initial).toBeVisible();
+  await expect(initial).toHaveCSS('background-color', surface);
+  await page.getByRole('button', { name: `Open ${first.media.title}`, exact: true }).press('Enter');
+  await expect(page.getByRole('heading', { name: first.media.title, exact: true })).toBeVisible();
+  await expect(initial).toBeVisible();
+  await expect(initial).toHaveCSS('background-color', surface);
+  await expect(page.getByRole('button', { name: /Enlarge cover/ })).toHaveCount(0);
+  await page.goBack();
+  await page.getByRole('button', { name: 'Grid view', exact: true }).click();
+  await page.getByRole('button', { name: `Open ${second.media.title}`, exact: true }).click();
+  await expect(cover(second.media.title)).toBeVisible();
+  await expect(page.getByRole('button', { name: /Enlarge cover/ })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
 test.describe('Retina artwork', () => {
   test.use({ deviceScaleFactor: 2 });
   test('uses enough pixels for the actual display size', async ({ page, library }) => {

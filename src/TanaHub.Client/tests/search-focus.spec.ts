@@ -8,7 +8,7 @@ for (const destination of [
   { route: 'discover', searchLabel: 'Search the catalog', region: 'Catalog titles' },
 ] as const) {
   for (const activation of ['click', 'keyboard Enter'] as const) {
-    test(`${destination.route} search clear restores input focus and results after ${activation}`, async ({ page, library }) => {
+    test(`${destination.route} search clear restores input focus and results after ${activation}`, async ({ page, library, tabKey }) => {
       await page.goto(`/#${destination.route}`);
       const search = page.getByRole('searchbox', { name: destination.searchLabel, exact: true });
       const collection = page.getByRole('region', { name: destination.region, exact: true });
@@ -25,7 +25,7 @@ for (const destination of [
       const clear = page.getByRole('button', { name: 'Clear search', exact: true });
       if (activation === 'click') await clear.click();
       else {
-        await search.press('Tab');
+        await search.press(tabKey);
         await expect(clear).toBeFocused();
         await page.keyboard.press('Enter');
       }

@@ -7,6 +7,7 @@ using TanaHub.Infrastructure.Schedule;
 using TanaHub.Infrastructure.Settings;
 using TanaHub.Infrastructure.Notifications;
 using TanaHub.Infrastructure.Recognition;
+using TanaHub.Infrastructure.Reading;
 using TanaHub.Infrastructure.Sync;
 using TanaHub.Infrastructure.Updates;
 
@@ -33,10 +34,9 @@ public static class InfrastructureServiceCollectionExtensions
                 provider.GetRequiredService<InMemoryMediaCatalogService>(),
                 provider.GetRequiredService<OfflineCatalogCache>());
         });
-        services.AddSingleton<MangaDexMediaCatalogService>(_ =>
-        {
-            return new MangaDexMediaCatalogService(CreateMangaDexHttpClient());
-        });
+        services.AddSingleton<MangaDexMediaCatalogService>(provider => new MangaDexMediaCatalogService(
+            CreateMangaDexHttpClient(),
+            provider.GetRequiredService<OfflineCatalogCache>()));
         services.AddSingleton<RoutedMediaCatalogService>(provider => new RoutedMediaCatalogService(
             provider.GetRequiredService<AniListMediaCatalogService>(),
             provider.GetRequiredService<MangaDexMediaCatalogService>()));
@@ -76,6 +76,15 @@ public static class InfrastructureServiceCollectionExtensions
         });
         services.AddSingleton<IAppSettingsService>(_ => new FileAppSettingsService(
             Path.Combine(dataDirectory, "settings.json")));
+        services.AddKeyedSingleton<HttpClient>("reading", (_, _) => ProviderHttp.CreateClient());
+        services.AddKeyedSingleton<HttpClient>("mangadex-feed", (_, _) => OperatingSystem.IsMacOS()
+            ? new HttpClient(new MangaDexCurlHandler(allowChapterFeed: true))
+            : ProviderHttp.CreateClient());
+        services.AddSingleton<IReadingService>(provider => new ReadingService(
+            new ReadingStore(dataDirectory), provider.GetRequiredKeyedService<HttpClient>("reading"),
+            provider.GetRequiredKeyedService<HttpClient>("mangadex-feed")));
+        services.AddSingleton<IWatchLinkService>(provider => new AniListWatchLinks(
+            provider.GetRequiredKeyedService<HttpClient>("reading")));
         services.AddSingleton<IAiringScheduleService>(_ =>
         {
             var httpClient = new HttpClient

@@ -42,6 +42,11 @@ See the [user guide](docs/getting-started.md) for imports, exports, backups and 
 
 ## Inside the app
 
+The **unreleased Tauri build** adds a [comic reader and episode links](docs/reading.md).
+Choose **My library → Open CBZ** to read offline or connect Suwayomi or
+Komga for chapters. Scroll, read a single page or open a two-page spread.
+MangaDex translations and **Where to watch** links open in your browser.
+
 - **Track at your pace.** Episode, chapter and volume progress; watching/reading statuses; 0–10 personal ratings; editable tracking dates.
 - **Make it your collection.** Notes, reviews, tags, custom lists, search, sorting and grid/list views.
 - **Find your next story.** AniList anime and manga, optional MangaDex manga, characters, related titles, recommendations and airing schedules.
@@ -101,6 +106,7 @@ Credentials are entered in **Settings**, not in repository files.
 | AniList import | Client ID and Client Secret from [AniList developer settings](https://anilist.co/settings/developer) |
 | SauceNAO artwork lookup | API key from [SauceNAO](https://saucenao.com/user.php) |
 | trace.moe screenshots | No key required for the public API; provider limits apply |
+| Reading sources in development builds | A local CBZ needs no server. Suwayomi and Komga use the server's credentials. MangaDex chapter links and AniList streaming links need no API key. |
 
 ## Development checks
 
@@ -133,6 +139,15 @@ cargo check --locked --manifest-path src-tauri/Cargo.toml
 
 Browser tests use controlled fixtures; the core test uses a real self-contained sidecar and an isolated profile. See [CONTRIBUTING.md](CONTRIBUTING.md) for testing without changing your library.
 
+Chromium is the default. To check the same interactions in WebKit, run the following
+from `src/TanaHub.Client` in a POSIX shell. Both browsers exercise normal and Retina
+artwork selection separately.
+
+```sh
+npx playwright install webkit
+TANAHUB_TEST_BROWSER=webkit npm test
+```
+
 </details>
 
 ## Repository map
@@ -145,7 +160,7 @@ The desktop UI uses **Tauri 2, Svelte 5 and TypeScript** with a self-contained *
 | Path | Purpose |
 |---|---|
 | `src/TanaHub.Client` | Svelte frontend, Tauri shell and browser tests |
-| `src/TanaHub.Bridge` | JSON stdio adapter to the .NET services; [protocol reference](src/TanaHub.Bridge/README.md) |
+| `src/TanaHub.Bridge` | [Stdio protocol](src/TanaHub.Bridge/README.md) for .NET services, including bounded binary pages |
 | `src/TanaHub.Desktop`, `src/TanaHub.UI` | Existing Avalonia client and its composition root |
 | `src/TanaHub.Application` | Use cases, service contracts and library insights |
 | `src/TanaHub.Infrastructure` | Catalogs, recognition, SQLite, imports, settings and caches |
@@ -159,6 +174,11 @@ The desktop UI uses **Tauri 2, Svelte 5 and TypeScript** with a self-contained *
 ## Data and security
 
 Local data is stored under the OS application-data directory in `TanaHub/`. Use an absolute `TANAHUB_DATA_DIRECTORY` to run with a separate profile. Back up the directory while the app is closed before testing another build.
+
+Development builds keep server connections, edition links and bookmarks in
+`reader.db`. Server credentials use a separate local `reader.key`. Keep both
+files private. The reader keeps page images in memory while you read. Local
+comic bookmarks use a file fingerprint. The profile stores no CBZ file paths.
 
 Sensitive settings use AES-256-GCM with a per-installation `.settings.key` stored beside `settings.json`. The key has owner-only permissions on macOS and Linux. Anyone who can read both files under your OS account can decrypt the values; this is not an OS keychain. Never share an app-data directory or include credentials in issue reports. See [SECURITY.md](SECURITY.md).
 

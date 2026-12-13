@@ -1,34 +1,34 @@
 <script lang="ts">
   import { tick } from 'svelte';
+  import { restoreActionFocus } from '../focus';
   import { Check, ChevronRight, LoaderCircle, Star } from '@lucide/svelte';
   import { ratingLabel, statuses, statusLabel } from '../types';
   import type { Entry, Media, Status } from '../types';
   import RatingDialog from './RatingDialog.svelte';
+  import StatusIcon from './StatusIcon.svelte';
   import TitleProgress from './TitleProgress.svelte';
 
-  let { media, entry, busy = false, readOnly = false, onProgress, onProgressSet, onScore, onStatus }:
-    { media: Media; entry: Entry; busy?: boolean; readOnly?: boolean; onProgress: () => Promise<void>; onProgressSet: (value: number) => Promise<void>; onScore: (score: number | null) => Promise<void>; onStatus: (status: Status) => Promise<void> } = $props();
+  let { media, entry, busy = false, loading, readOnly = false, onProgress, onProgressSet, onScore, onStatus }:
+    { media: Media; entry: Entry; busy?: boolean; loading: boolean; readOnly?: boolean; onProgress: () => Promise<void>; onProgressSet: (value: number) => Promise<void>; onScore: (score: number | null) => Promise<void>; onStatus: (status: Status) => Promise<void> } = $props();
   let saving = $state(false);
   let draftDirty = $state(false);
   let ratingOpen = $state(false);
   let error = $state('');
   let panel: HTMLElement;
-  const locked = $derived(busy || saving || readOnly);
-  const saveMessage = $derived(readOnly ? 'Tracking unavailable' : locked ? 'Saving…' : error ? 'Could not save' : draftDirty ? 'Unsaved progress' : 'Saved locally');
+  const locked = $derived(busy || saving || loading || readOnly);
+  const saveMessage = $derived(loading ? 'Checking library…' : readOnly ? 'Tracking unavailable'
+    : locked ? 'Saving…' : error ? 'Could not save' : draftDirty ? 'Unsaved progress' : 'Saved locally');
 
   async function change(action: () => Promise<void>) {
     if (locked) throw new Error('Please wait for the current change to save.');
     saving = true; error = '';
-    const focus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const focus = document.activeElement;
     try { await action(); }
     catch (reason) { error = reason instanceof Error ? reason.message : 'Could not save this change.'; throw reason; }
     finally {
       saving = false;
       await tick();
-      if (focus && panel?.isConnected && document.activeElement === document.body) {
-        const target = focus.isConnected && !focus.matches(':disabled') ? focus : panel.querySelector<HTMLElement>('#title-progress');
-        target?.focus({ preventScroll: true });
-      }
+      restoreActionFocus(focus, panel?.querySelector<HTMLElement>('#title-progress'));
     }
   }
   async function statusChange(event: Event) {
@@ -40,7 +40,22 @@
 </script>
 
 <section bind:this={panel} class="tracking-panel" aria-labelledby="tracking-heading" aria-busy={locked}>
-  <div class="section-heading"><div><h2 id="tracking-heading">Your tracking</h2><span class="saved" class:save-error={!!error} role="status">{#if busy || saving}<LoaderCircle size={12} class="saving-icon" />{:else if !readOnly && !error && !draftDirty}<Check size={12} />{/if}{saveMessage}</span></div><label class="status-field"><span class="visually-hidden">Library status</span><select aria-label="Library status" value={entry.status} disabled={locked} onchange={statusChange}>{#each statuses as status}<option value={status}>{statusLabel(status, media.type)}</option>{/each}</select></label></div>
+  <div class="section-heading">
+    <div>
+      <h2 id="tracking-heading">Your tracking</h2>
+      <span class="saved" class:save-error={!!error} role="status">
+        {#if loading || busy || saving}<LoaderCircle size={12} class="saving-icon" />{:else if !readOnly && !error && !draftDirty}<Check size={12} />{/if}
+        {saveMessage}
+      </span>
+    </div>
+    <label class="status-field" data-status={entry.status}>
+      <span class="visually-hidden">Library status</span>
+      <span class="status-icon"><StatusIcon status={entry.status} type={media.type} /></span>
+      <select aria-label="Library status" value={entry.status} disabled={locked} onchange={statusChange}>
+        {#each statuses as status}<option value={status}>{statusLabel(status, media.type)}</option>{/each}
+      </select>
+    </label>
+  </div>
   <div class="tracking-fields"><TitleProgress {media} {entry} busy={locked} onIncrement={() => change(onProgress)} onSet={(value) => change(() => onProgressSet(value))} onDraftChange={(dirty) => draftDirty = dirty} /><div class="rating-field"><h3>Your rating</h3><button class="rating-trigger" aria-label={`Rate ${media.title}`} aria-haspopup="dialog" disabled={locked} onclick={() => ratingOpen = true}><Star size={20} fill={entry.score === null ? 'none' : 'currentColor'} /><span class="rating-copy"><span class="rating-number">{#if entry.score === null}Add a rating{:else}<strong class="mono">{entry.score}</strong><span class="mono"> / 10</span>{/if}</span><span class="rating-meaning">{entry.score === null ? 'How was it?' : ratingLabel(entry.score)}</span></span><ChevronRight size={16} class="rating-chevron" /></button></div></div>
   {#if error}<p class="error-text" role="alert">{error} {draftDirty ? 'Your progress edit is kept for retry.' : 'Could not confirm this change. Try again.'}</p>{/if}
 </section>
@@ -54,8 +69,12 @@
   .saved :global(svg) { color: var(--green); }
   .saved.save-error { color: var(--red); }
   .saved :global(.saving-icon) { color: var(--secondary); animation: spin 800ms linear infinite; }
-  .status-field { min-width: 0; max-width: 48%; }
-  select { width: 100%; min-height: 38px; font-size: 12px; padding: 8px 28px 8px 10px; }
+  .status-field { min-width: 0; position: relative; }
+  .status-icon { position: absolute; inset: 0 auto 0 12px; display: grid; place-items: center; color: var(--status-color); pointer-events: none; }
+  select:not([multiple]) { width: 100%; min-width: 156px; min-height: 44px; padding-left: 36px; }
+  @container (max-width: 305px) {
+    .section-heading { align-items: stretch; flex-direction: column; gap: 12px; }
+  }
   .tracking-fields { display: grid; grid-template-columns: minmax(0,1fr); gap: 20px; }
   .rating-field { min-width: 0; }
   .rating-field h3 { margin: 0 0 12px; color: var(--secondary); font-size: 12px; font-weight: 500; }

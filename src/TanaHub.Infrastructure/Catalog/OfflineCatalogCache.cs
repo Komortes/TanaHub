@@ -82,6 +82,8 @@ internal sealed class OfflineCatalogCache
         [JsonPropertyName("romaji")] public string? Romaji { get; set; }
         [JsonPropertyName("english")] public string? English { get; set; }
         [JsonPropertyName("native")] public string? Native { get; set; }
+        [JsonPropertyName("alternativeTitles"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<string>? AlternativeTitles { get; set; }
         [JsonPropertyName("format")] public string? Format { get; set; }
         [JsonPropertyName("status")] public string? Status { get; set; }
         [JsonPropertyName("startYear")] public int? StartYear { get; set; }
@@ -112,6 +114,7 @@ internal sealed class OfflineCatalogCache
                 Romaji = item.Title.Romaji,
                 English = item.Title.English,
                 Native = item.Title.Native,
+                AlternativeTitles = item.Title.AlternativeTitles.Count > 0 ? [.. item.Title.AlternativeTitles] : null,
                 Format = item.Format.ToString(),
                 Status = item.ReleaseStatus.ToString(),
                 StartYear = item.StartYear,
@@ -144,7 +147,7 @@ internal sealed class OfflineCatalogCache
         public MediaItem? ToMediaItem()
         {
             if (string.IsNullOrWhiteSpace(Id)) return null;
-            var title = new MediaTitle(Romaji ?? $"#{Id}", English, Native);
+            var title = new MediaTitle(Romaji ?? $"#{Id}", English, Native) { AlternativeTitles = AlternativeTitles ?? [] };
             var format = Enum.TryParse<MediaFormat>(Format, out var f) ? f : MediaFormat.Unknown;
             var status = Enum.TryParse<MediaReleaseStatus>(Status, out var s) ? s : MediaReleaseStatus.Unknown;
             var images = new MediaImages(ToUri(Poster), ToUri(Banner), ToUri(Thumbnail), ToUri(Preview));

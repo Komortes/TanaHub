@@ -44,6 +44,50 @@ Tracking is saved locally. Catalog and recognition providers can fail or apply r
 The following features are available in the current source checkout. They are not
 included in the published **0.1.4 Preview** installers linked above.
 
+- **Episode and chapter tags** show totals in Discover. Saved cards combine
+  progress and total, for example **EP 12/25**. A dash means the catalog
+  has no confirmed total.
+- **My library → Open CBZ** opens a comic on this computer without an
+  account or server. Choose **Reader settings** for scrolling, single pages
+  or spreads. Select the same file again to return to your place.
+- **Chapters** on a manga lets you choose a MangaDex translation or connect
+  Suwayomi or Komga for the built-in reader. **Resume** remembers your place
+  and settings per edition. Use **Log +1** to change the library count. See
+  the [reading guide](reading.md) for server URLs, shortcuts and local data.
+- **Where to watch** on an AniList anime lists services and individual
+  episodes where available. Links open in the browser.
+- **Save from a cover.** Click the **+** in Discover to add a title to
+  Planning. Right-click the plus or focus it and press **Down Arrow** to choose
+  a different starting list. Click anywhere else on the cover to open details.
+- **Change lists.** Click a saved cover's symbol in Discover or the status
+  beside your rating in My library. A bookmark means Planning, a play symbol
+  or book means Watching or Reading, and a check means Completed. Pause,
+  slashed circle and repeat symbols mark Paused, Dropped and Rewatching or
+  Rereading. Use the arrow keys to navigate, **Enter** to save and **Escape**
+  to cancel. Changing the list leaves your progress and rating intact.
+- **Adjust covers.** Open Display or Filters to change the cover width for
+  the grid and its smaller list thumbnails. The reset arrow restores the
+  standard sizes of 170 and 68 pixels. Grid covers can shrink in narrow windows.
+- **Search** in My library or Discover with **Cmd+K** on macOS or **Ctrl+K** on
+  Windows and Linux. **Enter** focuses the first result or recovery action.
+  **Escape** clears the text. My library also matches original titles and
+  translations supplied by MangaDex. A matching alternative name appears below
+  the usual title. If a library filter excludes your title, use
+  **Search all saved titles** to keep looking locally. **Search in Discover**
+  submits the displayed text to the indicated catalog and keeps your media type.
+- **Filters** shows tags and custom lists when available. Collapse the panel to
+  see the active filters and remove each one separately. In narrow windows,
+  use the status or collection menu in place of the tabs. Discover shows the
+  current provider. Select its name to reach **Settings → Catalog source**.
+  With MangaDex selected, **All** and **Manga** return manga from MangaDex,
+  and **Anime** uses AniList.
+- **Offline cache** now keeps MangaDex metadata across restarts. If an older
+  entry still shows an ID, enable this setting and open the title once online
+  to retrieve its name.
+- **Progress** on Home names the next episode or chapter. Use **+1** beside
+  the progress count on a shelf to record one unit. A check mark means that
+  the known total has been logged. You still choose when to mark a title
+  Completed. These controls only record progress.
 - **Statistics:** open **Home → Statistics** for library metrics and breakdowns by
   media type and status. Watch time is an estimate. Home and Statistics share the
   Anime/Manga/All titles filter. **Back to Home** returns to the same Home context;

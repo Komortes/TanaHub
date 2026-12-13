@@ -13,7 +13,8 @@ TanaHub stores local files in the OS application-data directory under `TanaHub/`
 - `settings.json` — theme, cache, recognition preference, and AniList connection metadata
 - `.settings.key` — local settings encryption key; never share it
 - `recognition_inbox.json` — recognition history
-- `catalog_cache.json` — cached AniList catalog data
+- `catalog_cache.json` — cached AniList and MangaDex metadata and imported titles
+- `reader.db` and optional `reader.key` — reading connections, encrypted credentials, edition links and bookmarks. Keep both files private.
 
 Close TanaHub before backing up the full profile. Keep the database, settings and key together. Use a separate profile for clean smoke checks rather than moving or deleting the normal one.
 
@@ -28,7 +29,37 @@ Close TanaHub before backing up the full profile. Keep the database, settings an
 - [ ] Compare anime and manga details: Watching / Reading, +1 Episode / +1 Chapter, and Episodes / Chapters. Library and Home progress use ep. / ch.; repeating entries use Rewatching / Rereading. Long manga progress (for example 1100/1200 ch.) stays inside its column.
 - [ ] Create a tag and custom list from the detail page.
 - [ ] Filter the Library by status, tag, custom list, type, and search text.
+- [ ] In Discover, try both layouts. The centre of a cover opens details. Click the corner plus to save to Planning without scrolling. Click the bookmark and choose a different list. Check the symbol and saved status after restarting.
+- [ ] Right-click the plus on a new title or use Down Arrow. Escape must leave it unsaved. Choose Completed and confirm no progress was added. Check a short window and the final menu option immediately after a save.
+- [ ] Change the status from a filtered library. Confirm the item moves lists and focus stays in the collection. Check the corresponding marker in title details and Schedule.
+- [ ] Change cover size in Display or Filters, switch layouts, reset and reload. Check the slider and its width readout.
+- [ ] Collapse Filters. Remove one tag or list and confirm the remaining filters and query are unchanged.
+- [ ] Press Cmd+K or Ctrl+K and search for a title in its original script. Press Enter before loading finishes. Focus should reach the first match. Press the shortcut again and Escape to clear.
+- [ ] Try a search with no local results. Widen it locally first. Choose Search in Discover and confirm the term and type carry over. Back should restore the local search.
+- [ ] Select MangaDex as the catalog source. Confirm Anime uses AniList and Manga uses MangaDex, with only the filters that source supports.
+- [ ] With Offline cache enabled, add a MangaDex result directly from the shelf. After a restart, find it by name in My library. Open an older uncached entry online and confirm its title also survives a restart.
+- [ ] Search for a known translation of that title. Check the matching name below the usual title in grid and list view. Log a chapter and confirm the translation stays visible until the query is cleared.
 - [ ] Restart the app and confirm progress, notes, tags, and lists remain.
+
+### Reading and episode links
+
+Use the [reading guide](reading.md), test credentials and a small comic you
+can share with your test server. Keep tests on an isolated profile.
+
+- [ ] Compare known totals and unknown totals on anime and manga cards. Add a title and log a unit. Check the combined tag, progress bar and action at the narrowest cover size.
+- [ ] In the desktop app, cancel Open CBZ, try a broken archive, then select a valid comic offline. Verify numeric page order and check that no title or tracking action appears.
+- [ ] Change the layout and zoom, move within a long page and close. Rename the archive and select it again after restarting. Check the position and settings. A different file with the old name should start at page 1.
+- [ ] Switch between scrolling, gapless strips, one page and two pages. Change direction and the cover option. Narrow and widen the window. Check arrow keys, edge taps, swipes and a drag on an enlarged page.
+- [ ] Hide controls with F, wait for the return button to fade, then press Esc. Test the slider, Space and Shift + Space. Open settings by keyboard and verify focus returns after closing.
+- [ ] Open Chapters with no connections. Try a repository link in the server field. Verify the setup hint and check keyboard access to the help disclosure.
+- [ ] Connect Suwayomi and Komga. Test an empty source, a missing library, wrong credentials and a refresh after indexing. A failed reconnect must preserve the previous connection.
+- [ ] Search one source and link an edition. Check a translated name, duplicate chapter numbers and an extra. Link another edition without losing the first.
+- [ ] Open a chapter. Scroll, type a page number, use arrows, Page Down, Home and End, retry a failed image, zoom and resize. Go back twice. Restart and resume the same chapter and page.
+- [ ] Check that switching servers keeps independent bookmarks. A missing chapter or shortened chapter must not silently overwrite the saved place.
+- [ ] Change chapters with the buttons and bracket keys. Check that the library is unchanged. A missing half of the last spread should prevent Log +1 until retried. Choose Log +1 on a tracked title and check for a single increment.
+- [ ] Stop the test server. Check that the library stays usable and retry after restarting it. Confirm unlink and disconnect separately. Check the other server and library are intact.
+- [ ] Search MangaDex by title and URL, choose a translation and verify chapter credits and external destinations. On an AniList anime, check Where to watch, filtering, empty results and service links. Neither external action should write progress.
+- [ ] Verify the reader process exits with the app. Check that export files and logs contain no test credentials or private server settings.
 
 ### Schedule and Offline State
 
@@ -67,7 +98,7 @@ Record the OS, build version, exact flow, expected behavior, actual behavior, an
 
 Set `TANAHUB_DATA_DIRECTORY` to an absolute path before launching a smoke build.
 It redirects the SQLite library, legacy JSON import, settings, recognition inbox,
-and catalog cache. This works on macOS as well as Windows and Linux; `XDG_CONFIG_HOME`
+reading data and catalog cache. This works on macOS as well as Windows and Linux. `XDG_CONFIG_HOME`
 does not override macOS Application Support.
 
 ```sh

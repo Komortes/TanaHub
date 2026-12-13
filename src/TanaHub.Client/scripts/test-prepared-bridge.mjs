@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { once } from 'node:events';
+import { mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
 import { dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -16,6 +18,65 @@ const previousExtraction = process.env.DOTNET_BUNDLE_EXTRACT_BASE_DIR;
 process.env.TANAHUB_DATA_DIRECTORY = join(temporary, 'data');
 process.env.DOTNET_BUNDLE_EXTRACT_BASE_DIR = join(temporary, 'runtime');
 const bridge = new BridgeRpc(binary);
+const view = { layout: 'scroll', zoom: 125, gapless: true, coverAlone: true, rightToLeft: false };
+const local = join(temporary, 'Комикс.cbz');
+const renamed = join(temporary, 'Moved.cbz');
+
+// Exercise the real .NET stdout framing without a live provider or personal files.
+async function checkReading() {
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
+  const demo = createServer((request, response) => {
+    const path = request.url.split('?')[0];
+    if (request.headers['x-api-key'] !== 'test-only') return response.writeHead(401).end();
+    if (path === '/api/v1/books/B/pages/1') return response.writeHead(200, { 'Content-Type': 'image/png' }).end(png);
+    const payload = {
+      '/api/v1/libraries': [{ id: 'L', name: 'Books' }],
+      '/api/v1/series/list': { last: true, content: [{ id: 'S', libraryId: 'L', name: 'Demo' }] },
+      '/api/v1/books/list': { last: true, content: [{ id: 'B', libraryId: 'L', seriesId: 'S', name: 'Extra' }] },
+      '/api/v1/books/B/pages': [{ number: 1, mediaType: 'image/png' }],
+    }[path];
+    if (!payload) return response.writeHead(404).end();
+    response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(payload));
+  });
+  demo.listen(0, '127.0.0.1');
+  try {
+    await once(demo, 'listening');
+    assert.deepEqual(await bridge.request('reading.state', {}), { servers: [], editions: [] });
+    const address = 'http://127.0.0.1:' + demo.address().port;
+    const server = await bridge.request('reading.connect', { kind: 'Komga', address, apiKey: 'test-only' });
+    const source = { serverId: server.id, sourceId: server.sources[0].id };
+    const match = (await bridge.request('reading.search', { ...source, query: 'Demo' })).items[0];
+    const list = await bridge.request('reading.link', {
+      ...source, mediaId: 'mal:manga:999999999', externalId: match.id, title: match.title,
+    });
+    const { ticket } = await bridge.request('reading.open', { editionId: list.edition.id, chapterId: list.items[0].id });
+    await assert.rejects(bridge.request('reading.page', { ticket, page: 2 }), /outside/);
+    assert.deepEqual(await bridge.request('reading.page', { ticket, page: 1 }), png);
+    const mark = await bridge.request('reading.bookmark', { ticket, page: 1 });
+    assert.equal(mark.label, 'Extra');
+    assert.equal(mark.offset, 0);
+    await bridge.request('reading.bookmark', { ticket, page: 1, offset: 4870, view });
+    await assert.rejects(bridge.request('reading.bookmark', { ticket, page: 1, offset: 10001 }), /offset/);
+    await assert.rejects(bridge.request('reading.bookmark', { ticket, page: 1, view: { ...view, zoom: 114 } }), /zoom/);
+    await assert.rejects(bridge.request('reading.bookmark', { ticket, page: 1, view: { ...view, gapless: 1 } }), /boolean/);
+    await bridge.request('reading.close', { ticket });
+    // A one-page, uncompressed CBZ containing the PNG above. No zip executable needed.
+    await writeFile(local, Buffer.from('UEsDBBQAAAAAAAAAIQAzMwpxRAAAAEQAAAAFAAAAMS5wbmeJUE5HDQoaCgAAAA1JSERSAAAAAQAAAAEIBAAAALUcDAIAAAALSURBVHjaY2T4DwABBQEBJxjjZgAAAABJRU5ErkJgglBLAQIUAxQAAAAAAAAAIQAzMwpxRAAAAEQAAAAFAAAAAAAAAAAAAACAAQAAAAAxLnBuZ1BLBQYAAAAAAQABADMAAABnAAAAAAA=', 'base64'));
+    const comic = await bridge.request('reading.local', { path: local });
+    assert.equal(comic.title, 'Комикс');
+    assert.ok(!JSON.stringify(comic).includes(temporary));
+    const position = { ticket: comic.session.ticket, page: 1 };
+    assert.deepEqual(await bridge.request('reading.page', position), png);
+    await bridge.request('reading.bookmark', { ...position, offset: 3200, view });
+    await bridge.request('reading.close', { ticket: comic.session.ticket });
+    await rename(local, renamed);
+    return server.id;
+  } finally {
+    demo.close();
+    demo.closeAllConnections();
+  }
+}
+
 let restarted;
 try {
   const empty = await bridge.request('library.list', {});
@@ -39,8 +100,20 @@ try {
   assert.equal(preview.items[0].media.title, 'История & звёзды');
   assert.equal((await bridge.request('library.list', {})).totalCount, 1);
   await bridge.request('library.import.apply', { xml });
+  const serverId = await checkReading();
   bridge.close();
   restarted = new BridgeRpc(binary);
+  const state = await restarted.request('reading.state', { mediaId: 'mal:manga:999999999' });
+  const moved = await restarted.request('reading.local', { path: renamed });
+  assert.equal(moved.bookmark.offset, 3200);
+  assert.deepEqual(moved.bookmark.view, view);
+  await restarted.request('reading.close', { ticket: moved.session.ticket });
+  assert.equal(state.editions[0].bookmark.page, 1);
+  assert.equal(state.editions[0].bookmark.offset, 4870);
+  assert.deepEqual(state.editions[0].bookmark.view, view);
+  assert.ok(!JSON.stringify(state).includes('test-only'));
+  await restarted.request('reading.disconnect', { serverId });
+  assert.deepEqual(await restarted.request('reading.state', { mediaId: 'mal:manga:999999999' }), { servers: [], editions: [] });
   const saved = await restarted.request('library.get', { mediaId: added.mediaId });
   assert.equal(saved.progress, 4);
   assert.equal(saved.score, 9);
@@ -68,6 +141,17 @@ try {
   assert.equal(completed.status, 'Completed');
   assert.equal(Date.parse(completed.completedAt), Date.parse('2026-10-11T07:00:00Z'));
   assert.equal(completed.progress, 2147483647);
+  if (target === 'aarch64-apple-darwin') {
+    // The dynamic resolver failure on Apple Silicon was intermittent and occurred
+    // before the first library response. A failed launch must fail the test.
+    for (let launch = 0; launch < 8; launch++) {
+      restarted.close();
+      restarted = new BridgeRpc(binary);
+      const library = await restarted.request('library.list', {});
+      assert.equal(library.totalCount, 2);
+      assert.equal(library.items.find(item => item.mediaId === added.mediaId)?.progress, completed.progress);
+    }
+  }
 } finally {
   bridge.close();
   restarted?.close();
@@ -78,4 +162,4 @@ try {
   // Windows keeps extracted SQLite DLLs locked briefly while the killed cores exit.
   await rm(temporary, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 }
-console.log('Prepared .NET sidecar passed: native runtime/SQLite load, real RPC mutations, validation, persistence after restart and cleanup. User data was isolated.');
+console.log('Prepared .NET sidecar passed: native runtime/SQLite load, reading, binary pages, real RPC mutations, validation, persistence after restart and cleanup. User data was isolated.');

@@ -16,7 +16,7 @@
   import { featureApi } from './lib/feature-api';
   import type { Settings, SettingsPatch } from './lib/feature-types';
   import type { Entry, Layout, Media, MediaType, PageName, Status } from './lib/types';
-  import { mediaKey } from './lib/types';
+  import { defaultCoverSize, mediaKey, statusLabel } from './lib/types';
   import { clearDrafts } from './lib/drafts';
   import { desktopUpdates } from './lib/desktop-updates.svelte';
   import { applyTheme, readThemePreference, cacheThemePreference } from './lib/theme';
@@ -24,10 +24,10 @@
   function preferences(): { layout: Layout; coverSize: number } {
     try {
       const value = JSON.parse(localStorage.getItem('tanahub-view') ?? '{}');
-      const old = Number.isFinite(value.coverSize) ? value.coverSize : 170;
-      const size = value.version === 2 ? old : Number.isFinite(value.coverSize) ? Math.round(old * .75 / 10) * 10 : 170;
+      const size = !Number.isFinite(value.coverSize) ? defaultCoverSize
+        : value.version === 2 ? value.coverSize : Math.round(value.coverSize * .75 / 10) * 10;
       return { layout: value.layout === 'list' ? 'list' : 'grid', coverSize: Math.max(140, Math.min(220, size)) };
-    } catch { return { layout: 'grid', coverSize: 170 }; }
+    } catch { return { layout: 'grid', coverSize: defaultCoverSize }; }
   }
   const saved = preferences();
   const startupTheme = readThemePreference();
@@ -42,7 +42,8 @@
   let search = $state('');
   let sort = $state('Popularity');
   let genre = $state('');
-  let preset = $state('Popular');
+  let mangaDexSort = $state('Popularity');
+  let preset = $state('');
   let librarySort = $state('Updated');
   let tag = $state('');
   let customList = $state('');
@@ -52,7 +53,7 @@
   let settingsLoading = $state(false);
   let settingsError = $state('');
   let settingsBusy = $state('');
-  let requestedSettingsSection = $state('');
+  let requestedSettingsSection = $state<'library' | 'catalog' | ''>('');
   let layout = $state<Layout>(saved.layout);
   let coverSize = $state(saved.coverSize);
   let entries = $state<Entry[]>([]);
@@ -90,13 +91,36 @@
   const visibleMedia = $derived(page === 'library' ? entries.map(entry => entry.media) : catalog);
   const selectedEntry = $derived(selected ? knownEntries[mediaKey(selected.id)] : undefined);
   const partialCollectionError = $derived(!!error && !!failedCollection && failedCollection.next > 1);
-  const hasCollectionFilters = $derived(!!search.trim() || (page === 'library' ? !!(type || status || tag || customList) : page === 'discover' && !!(genre || preset !== 'Popular')));
-  const collectionFilters = $derived(page === 'library' ? { sort: librarySort, tag: tag || undefined, customList: customList || undefined } : { genres: genre ? [genre] : [], seasonYear: preset === 'This year' ? new Date().getFullYear() : undefined, releaseStatus: preset === 'Upcoming' ? 'NotYetReleased' : undefined, countryCode: preset === 'Manhwa' ? 'KR' : undefined });
+  // Match RoutedMediaCatalogService. MangaDex handles All and Manga, never Anime.
+  const mangaDexPreferred = $derived(settings?.preferredSyncSource === 'MangaDex');
+  const mangaDex = $derived(mangaDexPreferred && type !== 'Anime');
+  const catalogSource = $derived(settings ? mangaDex ? 'MangaDex' : 'AniList' : '');
+  const libraryNarrowed = $derived(!!(type || status || tag || customList));
+  const hasCollectionFilters = $derived(!!search.trim() || (page === 'library' ? libraryNarrowed : !mangaDex && !!(genre || preset)));
+  const alternateSearch = $derived.by<{ label: string; type: MediaType | '' } | null>(() => {
+    if (!search.trim()) return null;
+    if (page === 'library') return libraryNarrowed ? { label: 'Search all saved titles', type: '' } : null;
+    if (!catalogSource) return null;
+    if (mangaDex) return { label: 'Search anime on AniList', type: 'Anime' };
+    if (mangaDexPreferred) return genre || preset
+      ? { label: 'Search all anime', type: 'Anime' }
+      : { label: 'Search manga on MangaDex', type: 'Manga' };
+    return type || genre || preset ? { label: 'Search all titles', type: '' } : null;
+  });
+  const collectionFilters = $derived(page === 'library'
+    ? { sort: librarySort, tag: tag || undefined, customList: customList || undefined }
+    : mangaDex ? { genres: [] } : {
+      genres: genre ? [genre] : [],
+      seasonYear: type === 'Anime' && preset === 'This year' ? new Date().getFullYear() : undefined,
+      releaseStatus: preset === 'Upcoming' ? 'NotYetReleased' : undefined,
+      countryCode: type === 'Manga' && preset === 'Manhwa' ? 'KR' : undefined,
+    });
+  const collectionSort = $derived(page === 'discover' && mangaDex ? mangaDexSort : sort);
 
   $effect(() => { try { localStorage.setItem('tanahub-view', JSON.stringify({ layout, coverSize, version: 2 })); } catch { /* Private WebViews may disable storage. */ } });
   $effect(() => {
     if (page !== 'library' && page !== 'discover') { requestVersion += 1; pendingCollection = null; return; }
-    const query: CollectionQuery = { page, type, status, search: search.trim(), sort, filters: collectionFilters };
+    const query: CollectionQuery = { page, type, status, search: search.trim(), sort: collectionSort, filters: collectionFilters };
     retry;
     const version = ++requestVersion;
     untrack(() => {
@@ -115,12 +139,13 @@
     document.title = `${selected?.title ?? (page === 'home' && homeView === 'statistics' ? 'Statistics' : names[page])} · TanaHub`;
   });
   $effect(() => {
-    if (page !== 'settings' || !settings || requestedSettingsSection !== 'library') return;
+    if (page !== 'settings' || !settings || !requestedSettingsSection) return;
+    const id = requestedSettingsSection === 'catalog' ? 'catalog-source' : 'library-data-heading';
     requestedSettingsSection = '';
     void tick().then(() => {
-      const heading = document.getElementById('library-data-heading');
-      heading?.scrollIntoView({ block: 'center' });
-      heading?.focus({ preventScroll: true });
+      const target = document.getElementById(id);
+      target?.scrollIntoView({ block: 'center' });
+      target?.focus({ preventScroll: true });
     });
   });
   $effect(() => {
@@ -179,7 +204,7 @@
   }
   function loadMore() {
     if (loading || loadingMore || (page !== 'library' && page !== 'discover')) return;
-    void loadCollectionPage({ page, type, status, search: search.trim(), sort, filters: collectionFilters }, requestVersion, currentPage + 1);
+    void loadCollectionPage({ page, type, status, search: search.trim(), sort: collectionSort, filters: collectionFilters }, requestVersion, currentPage + 1);
   }
   async function loadCollectionPage(query: CollectionQuery, version: number, next: number) {
     const focused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -197,6 +222,7 @@
           : document.querySelector<HTMLElement>('.collection .media-card:last-child .poster')
             ?? document.querySelector<HTMLInputElement>('main input[type="search"]');
     target?.focus();
+    target?.closest('.load-error')?.scrollIntoView({ block: 'nearest' });
   }
   function retryCollection() {
     if (loading || loadingMore) return;
@@ -204,11 +230,25 @@
       void loadCollectionPage(failedCollection.query, failedCollection.version, failedCollection.next);
     } else { focusMainHeading(); retry += 1; }
   }
-  function resetFilters() {
+  function clearCollectionFilters() {
     document.querySelector<HTMLInputElement>('main input[type="search"]')?.focus();
-    search = '';
     if (page === 'library') { type = ''; status = ''; tag = ''; customList = ''; }
-    else { genre = ''; if (preset !== 'Popular') { preset = 'Popular'; sort = 'Popularity'; type = 'Anime'; } }
+    else if (!mangaDex) { genre = ''; preset = ''; }
+  }
+  function resetFilters() {
+    clearCollectionFilters();
+    search = '';
+  }
+  function tryAlternateSearch() {
+    if (!alternateSearch) return;
+    type = alternateSearch.type;
+    clearCollectionFilters();
+  }
+  function searchInDiscover() {
+    // Only this explicit action transfers text from a local search to an online catalog.
+    collectionViews.discover = { type, search: search.trim() };
+    genre = ''; preset = '';
+    navigate('discover');
   }
   function pushRoute(route: string) { if (location.hash !== route) history.pushState({ tanahub: true, from: location.hash || '#library' }, '', route); }
   function navigate(next: PageName, push = true) {
@@ -252,9 +292,9 @@
     const heading = document.querySelector<HTMLElement>('main h1');
     if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
   }
-  function openImport() {
+  function openSettings(section: 'library' | 'catalog') {
     navigate('settings');
-    requestedSettingsSection = 'library';
+    requestedSettingsSection = section;
   }
   async function restoreCollection() {
     await tick(); window.scrollTo(0, returnScroll);
@@ -289,16 +329,49 @@
     if (settingsBusy) throw new Error('A settings action is still in progress.'); settingsBusy = name;
     try { return await action(); } finally { settingsBusy = ''; }
   }
-  async function saveSettings(patch: SettingsPatch) { await settingsAction('save', async () => { settings = await featureApi.saveSettings(patch); if (patch.preferredSyncSource) retry += 1; }); }
+  async function saveSettings(patch: SettingsPatch) {
+    await settingsAction('save', async () => {
+      settings = await featureApi.saveSettings(patch);
+      if (patch.preferredSyncSource) {
+        const catalogType = collectionViews.discover.type;
+        if ((preset === 'This year' && catalogType !== 'Anime') || (preset === 'Manhwa' && mangaDexPreferred)) preset = '';
+        retry += 1;
+      }
+    });
+  }
   function libraryChanged() { knownEntries = {}; revision += 1; retry += 1; }
   function notify(message: string, isError = false) { toast = message; toastError = isError; clearTimeout(toastTimeout); toastTimeout = setTimeout(() => toast = '', isError ? 6500 : 3500); }
+  function labelsChanged(previous: string[] = [], current: string[] = []) {
+    return previous.length !== current.length || previous.some((value, index) => value !== current[index]);
+  }
   function merge(entry: Entry) {
     revision += 1;
-    const isNewEntry = !knownEntries[mediaKey(entry.mediaId)];
-    if (isNewEntry && page === 'library') retry += 1;
-    knownEntries = { ...knownEntries, [mediaKey(entry.mediaId)]: entry }; entries = entries.map(item => mediaKey(item.mediaId) === mediaKey(entry.mediaId) ? entry : item);
-    if (page === 'library' && status && entry.status !== status && entries.some(item => mediaKey(item.mediaId) === mediaKey(entry.mediaId))) { entries = entries.filter(item => mediaKey(item.mediaId) !== mediaKey(entry.mediaId)); if (total !== null) total -= 1; if (hasNext) retry += 1; }
-    if (page === 'library' && (search.trim() || tag || customList || librarySort !== 'Updated') && entries.some(item => mediaKey(item.mediaId) === mediaKey(entry.mediaId))) retry += 1;
+    const key = mediaKey(entry.mediaId);
+    if (page === 'library' && !knownEntries[key]) retry += 1;
+    knownEntries = { ...knownEntries, [key]: entry };
+    const index = entries.findIndex(item => mediaKey(item.mediaId) === key);
+    if (index < 0) return;
+    const previous = entries[index];
+    if (page === 'library' && status && entry.status !== status) {
+      entries.splice(index, 1);
+      if (total !== null) total -= 1;
+      if (hasNext) retry += 1;
+      return;
+    }
+    // A quick save returns the entry without query-specific display information.
+    entries[index] = previous.matchedTitle ? { ...entry, matchedTitle: previous.matchedTitle } : entry;
+    if (page !== 'library') return;
+
+    // Keep loaded pages and keyboard focus when a quick edit cannot change the filter or explicit sort.
+    const organizationChanged = ((search.trim() || tag) && labelsChanged(previous.tags, entry.tags))
+      || ((search.trim() || customList) && labelsChanged(previous.customLists, entry.customLists));
+    const searchChanged = search.trim() && (previous.notes !== entry.notes
+      || previous.media.title !== entry.media.title || previous.media.romaji !== entry.media.romaji
+      || previous.media.nativeTitle !== entry.media.nativeTitle);
+    const sortChanged = (librarySort === 'Title' && previous.media.title !== entry.media.title)
+      || (librarySort === 'Score' && previous.score !== entry.score)
+      || (librarySort === 'Progress' && previous.progress !== entry.progress);
+    if (organizationChanged || searchChanged || sortChanged) retry += 1;
   }
   async function mutate(id: string, action: () => Promise<Entry>, message?: string) {
     if (busyIds.includes(mediaKey(id))) throw new Error('This title is still saving. Please wait a moment.'); busyIds = [...busyIds, mediaKey(id)];
@@ -360,7 +433,7 @@
     {#if page === 'home'}
       {#if homeView === 'statistics'}<StatisticsPage bind:type={homeType} {revision} active={!selected} onBack={backToHome} />{/if}
       <div hidden={homeView === 'statistics'} inert={homeView === 'statistics'}>
-        <HomePage bind:type={homeType} {revision} active={!selected && homeView === 'overview'} onStatistics={() => showHomeView('statistics')} onOpen={(media) => void openDetails(media)} onProgress={(entry) => mutate(entry.mediaId, () => api.progress(entry.mediaId), 'Progress saved')} onRate={(entry, anchor) => rating = { entry, anchor }} onNavigate={navigate} />
+        <HomePage bind:type={homeType} {revision} {knownEntries} active={!selected && homeView === 'overview'} onStatistics={() => showHomeView('statistics')} onOpen={(media) => void openDetails(media)} onProgress={(entry) => mutate(entry.mediaId, () => api.progress(entry.mediaId), 'Progress saved')} onRate={(entry, anchor) => rating = { entry, anchor }} onNavigate={navigate} />
       </div>
     {:else if page === 'schedule'}
       <SchedulePage {revision} active={!selected} onOpenId={(id) => void openId(id)} />
@@ -370,15 +443,64 @@
       <SettingsPage data={settings} loading={settingsLoading} loadError={settingsError} busy={settingsBusy} onReload={() => void loadSettings()} onSave={saveSettings} onConnect={(id, secret) => settingsAction('connect', async () => { settings = await featureApi.connect(id, secret); notify('AniList connected'); })} onSync={() => settingsAction('sync', async () => { const result = await featureApi.sync(); settings = result.settings; libraryChanged(); return result; })} onDisconnect={() => settingsAction('disconnect', async () => { settings = await featureApi.disconnect(); })} onLibraryChanged={libraryChanged} />
     {:else}
       <div class="page-enter">
-        <CollectionToolbar {page} bind:type bind:status bind:search bind:sort bind:layout bind:coverSize bind:genre bind:preset bind:librarySort bind:tag bind:customList emptyLibrary={page === 'library' && !type && total === 0 && !hasCollectionFilters} tags={organizationFilters.tags} customLists={organizationFilters.customLists} {total} />
-        <section class="collection" aria-label={page === 'library' ? 'Your library titles' : 'Catalog titles'} aria-busy={loading}>
+        <CollectionToolbar {page} {loading} {catalogSource} {mangaDexPreferred} onCatalogSettings={() => openSettings('catalog')}
+          bind:type bind:status bind:search bind:sort bind:mangaDexSort bind:layout bind:coverSize bind:genre bind:preset bind:librarySort bind:tag bind:customList
+          emptyLibrary={page === 'library' && total === 0 && !hasCollectionFilters} tags={organizationFilters.tags} customLists={organizationFilters.customLists} {total} />
+        <section id="collection-results" class="collection" aria-label={page === 'library' ? 'Your library titles' : 'Catalog titles'} aria-busy={loading}>
           {#if error && !partialCollectionError}{@render collectionError(false)}{/if}
-          {#if loading}<div class="media-grid skeleton-grid" style:--cover-size={`${coverSize}px`} role="status" aria-label="Loading titles">{#each Array(8) as _}<div class="skeleton-card"><div></div><span></span><span></span></div>{/each}</div>
+          {#if loading}
+            <div class:media-grid={layout === 'grid'} class:media-list={layout === 'list'} class:catalog={page === 'discover'} style:--cover-size={`${coverSize}px`} role="status" aria-label="Loading titles">
+              {#each Array(8) as _}<div class="skeleton-card" aria-hidden="true"><div></div><span></span><span></span></div>{/each}
+            </div>
           {:else if !visibleMedia.length && !error}
-            <div class="empty-state"><div class="empty-icon">{#if hasCollectionFilters}<SearchX size={32} strokeWidth={1.3} />{:else if page === 'discover'}<Compass size={32} strokeWidth={1.3} />{:else}<BookOpen size={32} strokeWidth={1.3} />{/if}</div><h2>{hasCollectionFilters ? 'No matching titles' : page === 'discover' ? 'No titles found' : 'Your library is empty'}</h2><p>{hasCollectionFilters ? 'Try changing or resetting your filters.' : page === 'discover' ? 'Try another search or media type.' : 'Find a title in Discover, or import an existing list.'}</p>{#if hasCollectionFilters}<button class="ghost-button" onclick={resetFilters}>Reset filters</button>{:else if page === 'library'}<div class="empty-actions"><button class="primary-button" onclick={() => navigate('discover')}><Compass size={16} />Discover titles</button><button class="ghost-button" onclick={openImport}>Import a list</button></div><p class="onboarding-note">No account required. Your library stays on this device.</p>{/if}</div>
+            <div class="empty-state" class:filtered-empty={hasCollectionFilters}>
+              <div class="empty-icon">
+                {#if hasCollectionFilters}<SearchX size={32} strokeWidth={1.3} />
+                {:else if page === 'discover'}<Compass size={32} strokeWidth={1.3} />
+                {:else}<BookOpen size={32} strokeWidth={1.3} />{/if}
+              </div>
+              {#if hasCollectionFilters}
+                <h2>No matching titles</h2>
+                {#if page === 'library' && search.trim()}
+                  <p>{alternateSearch ? 'Check your whole library or search' : 'Search'} {catalogSource || 'the online catalog'} for “<bdi>{search.trim()}</bdi>”.</p>
+                  <div class="empty-actions">
+                    {#if alternateSearch}<button class="primary-button" onclick={tryAlternateSearch}>{alternateSearch.label}</button>{/if}
+                    <button class={alternateSearch ? 'ghost-button' : 'primary-button'} onclick={searchInDiscover}><Compass size={16} />Search in Discover</button>
+                    {#if !alternateSearch}<button class="ghost-button" onclick={resetFilters}>Reset filters</button>{/if}
+                  </div>
+                {:else if alternateSearch}
+                  <p>No results for “<bdi>{search.trim()}</bdi>” in this selection.</p>
+                  <div class="empty-actions">
+                    <button class="primary-button" onclick={tryAlternateSearch}>{alternateSearch.label}</button>
+                    <button class="ghost-button" onclick={resetFilters}>Reset filters</button>
+                  </div>
+                {:else}
+                  <p>Try changing or resetting your filters.</p>
+                  <button class="ghost-button" onclick={resetFilters}>Reset filters</button>
+                {/if}
+              {:else if page === 'discover'}
+                <h2>No titles found</h2><p>Try another search or media type.</p>
+              {:else}
+                <h2>Your library is empty</h2>
+                <p>Find a title in Discover, or import an existing list.</p>
+                <div class="empty-actions">
+                  <button class="primary-button" onclick={() => navigate('discover')}><Compass size={16} />Discover titles</button>
+                  <button class="ghost-button" onclick={() => openSettings('library')}>Import a list</button>
+                </div>
+                <p class="onboarding-note">No account required. Your library stays on this device.</p>
+              {/if}
+            </div>
           {:else if !error || visibleMedia.length}
             <div class:media-grid={layout === 'grid'} class:media-list={layout === 'list'} style:--cover-size={`${coverSize}px`}>
-              {#each visibleMedia as media (mediaKey(media.id))}<MediaCard {media} entry={knownEntries[mediaKey(media.id)]} {layout} busy={busyIds.includes(mediaKey(media.id))} onOpen={() => void openDetails(media)} onProgress={() => cardAction(() => mutate(media.id, () => api.progress(media.id), 'Progress saved'))} onRate={(anchor) => rating = { entry: knownEntries[mediaKey(media.id)], anchor }} onAdd={() => cardAction(() => mutate(media.id, () => api.add(media.id), 'Saved to your library'))} />{/each}
+              {#each visibleMedia as media, index (mediaKey(media.id))}
+                {@const key = mediaKey(media.id)}
+                <MediaCard {media} entry={page === 'library' ? entries[index] : knownEntries[key]} {layout} discover={page === 'discover'} busy={busyIds.includes(key)}
+                  onOpen={() => void openDetails(media)}
+                  onProgress={() => cardAction(() => mutate(media.id, () => api.progress(media.id), 'Progress saved'))}
+                  onRate={(anchor) => rating = { entry: knownEntries[key], anchor }}
+                  onStatus={(value) => cardAction(() => mutate(media.id, () => api.status(media.id, value), `Moved to ${statusLabel(value, media.type)}`))}
+                  onAdd={(value) => cardAction(() => mutate(media.id, () => api.add(media.id, value), `Added to ${statusLabel(value, media.type)}`))} />
+              {/each}
             </div>
             {#if partialCollectionError}<div class="load-more">{@render collectionError(true)}</div>
             {:else if hasNext}<div class="load-more"><button class="ghost-button" disabled={loadingMore} onclick={loadMore}>{loadingMore ? 'Loading…' : 'Load more titles'}</button></div>{/if}

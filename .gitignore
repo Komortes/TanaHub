@@ -43,9 +43,11 @@ logs/
 *.db
 *.db-shm
 *.db-wal
+*.db-journal
 *.sqlite
 *.sqlite3
 .settings.key
+reader.key
 .env
 .env.*
 !.env.example

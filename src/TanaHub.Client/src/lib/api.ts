@@ -14,6 +14,8 @@ export async function request<T>(method: string, params: Record<string, unknown>
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ method, params }), signal: AbortSignal.timeout(method === 'anilist.connect' ? 390000 : method === 'anilist.sync' ? 330000 : 150000),
   });
+  if (method === 'reading.page' && response.ok && response.headers.get('content-type') === 'application/octet-stream')
+    return await response.arrayBuffer() as T;
   const data = await response.json();
   if (!response.ok || data.error) throw new Error(data.error?.message ?? 'Could not reach the library. Please try again.');
   return data.result as T;

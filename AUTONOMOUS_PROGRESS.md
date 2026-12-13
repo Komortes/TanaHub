@@ -1,5 +1,113 @@
 # Autonomous development progress
 
+## Reader controls, local comics and episode sources — 13 December 2026
+
+- [x] Added [local CBZ reading](docs/reading.md#open-a-comic-on-this-computer)
+  through the native picker. Verified cancellation, corrupt and oversized
+  input, file lifetime, numeric page order and the bookmark limit. The
+  general RPC and development HTTP routes reject file path requests.
+- [x] Used UI UX Pro Max to refine scroll, gapless strips, single pages,
+  spreads, direction, zoom, panning and focus mode. Verified screen and
+  chapter navigation, reader shortcuts on a Cyrillic layout, the slider,
+  touch, resize and returning to a point within a page.
+- [x] Opened a Russian [Pepper&Carrot comic](https://www.peppercarrot.com/ru/webcomic-sources/ep02_Rainbow-potions.html)
+  in an isolated macOS profile. Reselecting a renamed copy restored pages
+  4–5 at 125% with right-to-left navigation. The packaged core returned all
+  seven original JPEGs byte for byte and restored a separate scroll bookmark
+  after restart. Checked 45 size and layout combinations and 12 accessibility
+  scans per engine across dark, light and high contrast themes.
+- [x] Passed all 370 Playwright tests per engine in Chromium and WebKit,
+  427 .NET tests, eight Rust tests and 13 repository script tests. Formatting,
+  type checks, production build, transport, prepared and packaged core tests,
+  ZIP integrity and the local macOS arm64 signature check passed. The local
+  build has an ad hoc signature and no notarization. Windows and Linux still
+  need interactive checks.
+- [x] Checked [episode source options](docs/episode-sources-2026-12-13.md).
+  Verified AniLiberty release metadata and an HLS playlist with the desktop
+  HTTP client. Checked Cinemeta series and season identifiers. No video
+  segments were fetched and playback remains external.
+
+## Reading sources and episode links — 13 December 2026
+
+- [x] Used UI UX Pro Max to refine episode and chapter tags, including
+  progress, unknown totals, compact layouts and screen reader labels.
+  Added [reading and episode links](docs/reading.md) to title pages and
+  documented the [local storage and transport decision](docs/decisions/0006-connected-reading.md).
+- [x] Connected disposable Suwayomi 2.4.2373 and Komga 1.30.3 instances
+  with synthetic CBZ chapters. Compared returned PNG and JPEG bytes to
+  the originals. Checked Komga Basic and API key access, a failed reconnect,
+  a stopped provider, a second edition, a bonus chapter and restart.
+  No third-party extensions or personal libraries were used.
+- [x] Queried public metadata for Yotsuba to! on MangaDex by name and link.
+  The Russian feed returned 112 chapters. The native app loaded its cover
+  even though direct WebKit image loading returned HTTP 403. AniList returned
+  28 episodes and six service links for Frieren. Browser tests intercepted
+  link opening. No paid playback or external reading session was tested.
+- [x] Passed all 358 Playwright tests in each of Chromium and WebKit, 420
+  .NET tests, seven Rust tests and 13 repository script tests. Formatting,
+  Svelte checks, the production build, transport tests, prepared and packaged
+  core checks, local macOS arm64 packaging and ad hoc signature checks passed.
+  Checked keyboard navigation, page recovery and saved editions in a separate
+  macOS profile. Windows and Linux still need interactive validation.
+
+## Cover controls — 12 December 2026
+
+- [x] Used UI UX Pro Max to refine Discover. A click on the cover's plus
+  saves to Planning. A right-click or Down Arrow opens the list picker.
+  The six status icons are consistent across Discover, My library, title
+  details and Schedule. The shelf status opens the same picker. Removal
+  stays in the title page's confirmation flow.
+- [x] Checked 306 combinations of layout, window width and cover size per
+  browser engine. Covered touch and keyboard use, missing artwork, failed
+  saves, four-digit manga progress and notifications in short windows.
+  Adjusted the artwork test so the last cover remains outside the prefetch
+  margin with the shorter captions.
+- [x] Passed all 341 Playwright tests in each of Chromium and WebKit. Svelte,
+  macOS packaging, local signature and bundled core checks passed. In an
+  isolated macOS profile, added directly to Completed, changed Planning to
+  Watching and reset the list cover size. Both statuses survived a core
+  restart with progress still at zero.
+
+## Collection search and tracking — 12 December 2026
+
+- [x] Used UI UX Pro Max and the [interface guide](docs/design/interface.md)
+  to review My library, Discover, Home and title actions. Search stays local
+  until the user chooses the named catalog. Compact menus expose every status,
+  active tags and lists can be removed separately, and keyboard focus follows
+  results, saves, dialogs and empty filters.
+- [x] Paired quick increments with progress, kept zero distinct from no rating
+  and retained loaded results across edits that do not change filters or an
+  explicit sort. Home shows the next unit and retains committed changes after
+  a summary error. Missing posters have consistent title-based covers.
+- [x] Reproduced a missing MangaDex name in a restarted macOS app. The shared
+  offline cache now remembers MangaDex search and detail metadata when enabled.
+  A local search can match the original script or a translation and show just
+  the matching name. Verified an old entry recovered after opening details and
+  a new entry survived two restarts, changing catalogs and CSV export.
+- [x] Reproduced HTTP 400 for unnamed desktop artwork requests. Identifying
+  TanaHub and its version restored cover downloads and disk reuse. Direct
+  browser image requests can still receive HTTP 403. The native app displayed
+  both catalogs' covers together.
+- [x] Reproduced intermittent Apple Silicon sidecar startup failures in the
+  dynamic dependency injection resolver. Selected the runtime resolver only for
+  `osx-arm64` and added repeated process launches to the prepared-core check.
+- [x] Checked 51 viewport widths from 320 to 1840 px in Chromium and WebKit.
+  Inspected dark, light and high contrast views. Axe still flags a difference
+  between text and accessible names on some rating, tracking and multi-part
+  buttons. Existing accessible names were retained for compatibility.
+- [x] Used temporary test profiles and a separate macOS app identifier. Checked
+  Cmd+K, Enter, Escape, Russian and Japanese search, Planning to Reading,
+  rating dialog focus, progress persistence and process cleanup in the native
+  app. No installed copy, account, release feed or personal library changed.
+  Windows and Linux remain unverified interactively.
+- [x] Passed all 327 Playwright checks in each of Chromium and WebKit, 399 .NET
+  tests, six Rust tests and 13 repository script tests. Svelte checks, the
+  release build, bridge transport, prepared and bundled core checks and strict
+  verification of the ad-hoc macOS signature passed. The bundled core answered
+  the initial library request in 64 consecutive fresh processes.
+- [x] Wrote the separate [reading sources assessment](docs/reading-sources-2026-12-12.md).
+  No reader or extension runtime was added.
+
 ## Continued interface development — 2 November 2026
 
 The user renewed autonomous iterative development. Baseline main/origin is

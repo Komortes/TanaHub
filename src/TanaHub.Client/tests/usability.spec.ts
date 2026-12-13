@@ -120,9 +120,9 @@ test('library and catalog keep independent searches and media types across navig
   await expect(page.getByRole('searchbox', { name: 'Search the catalog' })).toHaveValue('Frieren');
 });
 
-test('keyboard users can skip navigation and page changes focus the heading', async ({ page, library }) => {
+test('keyboard users can skip navigation and page changes focus the heading', async ({ page, library, tabKey }) => {
   await page.goto('/');
-  await page.keyboard.press('Tab');
+  await page.keyboard.press(tabKey);
   await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'My library', exact: true })).toBeFocused();
@@ -175,7 +175,7 @@ test('changing Client ID requires its own secret instead of reusing the previous
   expect(library.requests.some(request => request.method === 'anilist.connect')).toBe(false);
 });
 
-test('settings selects retain usable targets and keyboard focus order', async ({ page, library }) => {
+test('settings selects retain usable targets and keyboard focus order', async ({ page, library, tabKey }) => {
   await page.goto('/#settings');
   const theme = page.getByRole('combobox', { name: 'Theme', exact: true });
   await expect(theme).toBeEnabled();
@@ -183,9 +183,9 @@ test('settings selects retain usable targets and keyboard focus order', async ({
   expect(box!.height).toBeGreaterThanOrEqual(40);
   await theme.focus();
   await expect(theme).toBeFocused();
-  await page.keyboard.press('Tab');
+  await page.keyboard.press(tabKey);
   await expect(page.getByRole('switch', { name: 'Notifications', exact: true })).toBeFocused();
-  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Shift+' + tabKey);
   await expect(theme).toBeFocused();
   await expect(theme).toHaveValue('Nebula dark');
   const source = page.getByRole('combobox', { name: 'Catalog source', exact: true });

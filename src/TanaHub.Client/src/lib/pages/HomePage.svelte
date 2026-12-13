@@ -1,14 +1,15 @@
 <script lang="ts">
   import { tick } from 'svelte';
-  import { RefreshCw, ChevronRight, Plus, Star, BookOpen, AlertCircle, ChartNoAxesCombined } from '@lucide/svelte';
+  import { RefreshCw, ChevronRight, Plus, Check, Star, BookOpen, AlertCircle, ChartNoAxesCombined } from '@lucide/svelte';
   import { featureApi } from '../feature-api';
-  import { unitLabel, statusLabel, formatLabel, maxProgress } from '../types';
+  import { restoreActionFocus } from '../focus';
+  import { unitLabel, statusLabel, formatLabel, mediaKey, progressAction, ratingDescription } from '../types';
   import type { Entry, Media, MediaType, PageName } from '../types';
   import type { HomeSummary, Recommendations, ScheduleResult } from '../feature-types';
   import MiniCover from './MiniCover.svelte';
 
-  let { onOpen, onProgress, onRate, onNavigate, onStatistics, type = $bindable<MediaType | ''>(''), revision = 0, active = true }:
-    { onOpen: (media: Media) => void; onProgress: (entry: Entry) => Promise<void>; onRate: (entry: Entry, anchor: DOMRect) => void; onNavigate: (page: PageName) => void; onStatistics: () => void; type?: MediaType | ''; revision?: number; active?: boolean } = $props();
+  let { onOpen, onProgress, onRate, onNavigate, onStatistics, knownEntries, type = $bindable<MediaType | ''>(''), revision = 0, active = true }:
+    { onOpen: (media: Media) => void; onProgress: (entry: Entry) => Promise<void>; onRate: (entry: Entry, anchor: DOMRect) => void; onNavigate: (page: PageName) => void; onStatistics: () => void; knownEntries: Record<string, Entry>; type?: MediaType | ''; revision?: number; active?: boolean } = $props();
   let summary = $state<HomeSummary | null>(null);
   let recommendations = $state<Recommendations | null>(null);
   let airing = $state<ScheduleResult | null>(null);
@@ -60,22 +61,23 @@
     return () => { if (generation === current) generation += 1; };
   });
   function retryDashboard() { heading?.focus({ preventScroll: true }); refresh += 1; }
+  // A successful save can precede a slow or failed dashboard refresh.
+  function currentEntry(entry: Entry) {
+    if (!loading && !error) return entry;
+    const saved = knownEntries[mediaKey(entry.mediaId)];
+    return saved && Date.parse(saved.updatedAt) >= Date.parse(entry.updatedAt) ? saved : entry;
+  }
   async function progress(entry: Entry) {
     if (busy.includes(entry.mediaId)) return;
-    const focused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const focused = document.activeElement;
     const card = focused?.closest<HTMLElement>('.continue-card');
-    let saved = false;
     busy = [...busy, entry.mediaId]; actionError = '';
-    try { await onProgress(entry); saved = true; }
+    try { await onProgress(entry); }
     catch (reason) { actionError = reason instanceof Error ? reason.message : 'Could not save your progress.'; }
     finally {
       busy = busy.filter(id => id !== entry.mediaId);
       await tick();
-      if (card?.isConnected && focused && document.activeElement === document.body) {
-        const reachesEnd = saved && (entry.progress >= maxProgress - 1 || (entry.media.totalUnits !== null && entry.media.totalUnits > 0 && entry.progress >= entry.media.totalUnits - 1));
-        const target = !reachesEnd && focused.isConnected && !focused.matches(':disabled') ? focused : card.querySelector<HTMLElement>('.cover-button');
-        target?.focus({ preventScroll: true });
-      }
+      if (active && card?.isConnected) restoreActionFocus(focused, card.querySelector<HTMLElement>('.cover-button'));
     }
   }
 </script>
@@ -90,10 +92,32 @@
       <div class="section-heading"><h2>In progress</h2><button class="section-link" onclick={() => onNavigate('library')}>Library<ChevronRight size={14} /></button></div>
       {#if summary?.continueItems.length}
         <div class="continue-grid">
-          {#each summary.continueItems.slice(0, 8) as entry (entry.mediaId)}
-            <article class="continue-card" aria-label={entry.media.title}>
-              <button class="cover-button" aria-label={`Open ${entry.media.title}`} onclick={() => onOpen(entry.media)}><MiniCover url={entry.media.posterUrl} thumbnail={entry.media.thumbnailUrl} preview={entry.media.previewUrl} title={entry.media.title} /></button>
-              <div class="continue-info"><button class="title-link" title={entry.media.title} onclick={() => onOpen(entry.media)}><span>{entry.media.title}</span></button><span class="entry-status">{statusLabel(entry.status, entry.mediaType)}</span><div class="entry-bottom"><span class="mono progress-position">{unitLabel(entry.mediaType)} {entry.progress}<span class="secondary"> / {entry.media.totalUnits ?? '—'}</span></span><button class="rate-button" aria-label={`Rate ${entry.media.title}`} onclick={(event) => onRate(entry, event.currentTarget.getBoundingClientRect())} disabled={busy.includes(entry.mediaId)}><Star size={14} fill={entry.score === null ? 'none' : 'currentColor'} /><span class="mono">{entry.score ?? '—'}</span></button></div><button class="progress-action" aria-label={`Add ${entry.mediaType === 'Manga' ? 'chapter' : 'episode'} to ${entry.media.title}`} onclick={() => void progress(entry)} disabled={busy.includes(entry.mediaId) || entry.progress >= maxProgress || (entry.media.totalUnits !== null && entry.media.totalUnits > 0 && entry.progress >= entry.media.totalUnits)}><Plus size={15} />{entry.mediaType === 'Manga' ? 'Read a chapter' : 'Watched an episode'}</button></div>
+          {#each summary.continueItems.slice(0, 8).map(currentEntry) as entry (entry.mediaId)}
+            {@const action = progressAction(entry.media, entry.progress)}
+            {@const saving = busy.includes(entry.mediaId)}
+            <article class="continue-card" aria-label={entry.media.title} aria-busy={saving}>
+              <button class="cover-button" aria-label={`Open ${entry.media.title}`} onclick={() => onOpen(entry.media)}>
+                <MiniCover url={entry.media.posterUrl} thumbnail={entry.media.thumbnailUrl} preview={entry.media.previewUrl} title={entry.media.title} />
+              </button>
+              <div class="continue-info">
+                <button class="title-link" title={entry.media.title} onclick={() => onOpen(entry.media)}><span>{entry.media.title}</span></button>
+                <span class="entry-status">{statusLabel(entry.status, entry.mediaType)}</span>
+                <div class="entry-bottom">
+                  <span class="progress-position">{unitLabel(entry.mediaType)} {entry.progress}<span class="secondary">{' / '}{entry.media.totalUnits || '—'}</span></span>
+                  <button class="rate-button" aria-label={`Rate ${entry.media.title}`} title={ratingDescription(entry.score)}
+                    onclick={(event) => onRate(entry, event.currentTarget.getBoundingClientRect())} disabled={saving}>
+                    <Star size={16} fill={entry.score === null ? 'none' : 'currentColor'} /><span>{entry.score ?? '—'}</span>
+                  </button>
+                </div>
+                <button class="progress-action" aria-label={`Add ${entry.mediaType === 'Manga' ? 'chapter' : 'episode'} to ${entry.media.title}`}
+                  title={action.label} onclick={() => void progress(entry)} disabled={saving || !action.enabled}>
+                  {#if saving}Saving…
+                  {:else}
+                    {#if action.enabled}<Plus size={16} />{:else}<Check size={16} />{/if}
+                    {action.label}
+                  {/if}
+                </button>
+              </div>
             </article>
           {/each}
         </div>
@@ -109,7 +133,7 @@
       {:else}<p class="section-notice">{recommendations?.notice || 'Rate or track a few titles to discover recommendations based on your library.'}</p>{/if}
     </section>
   </div>
-  <aside class="dashboard-aside">
+  <aside class="dashboard-aside" aria-label="Library activity">
     {#if type !== 'Manga'}
       <section aria-label="Airing today"><div class="section-heading"><h2>Airing today</h2><button class="section-link" onclick={() => onNavigate('schedule')}>Schedule<ChevronRight size={14} /></button></div><p class="section-notice">In your library · {localZone}</p>
         {#if airingLoading && !airing}<p class="section-notice" role="status">Loading upcoming episodes…</p>
@@ -120,7 +144,7 @@
       </section>
     {/if}
     <section aria-label="Recently updated"><div class="section-heading"><h2>Recently updated</h2></div>
-      {#if summary?.recentItems.length}<div class="compact-rows">{#each summary.recentItems.slice(0, 6) as entry (entry.mediaId)}<button class="compact-row" aria-label={`Open recent ${entry.media.title}`} onclick={() => onOpen(entry.media)}><span class="row-cover"><MiniCover url={entry.media.posterUrl} thumbnail={entry.media.thumbnailUrl} preview={entry.media.previewUrl} title={entry.media.title} /></span><span class="row-copy"><strong>{entry.media.title}</strong><span>{statusLabel(entry.status, entry.mediaType)}</span></span><span class="recent-progress mono">{unitLabel(entry.mediaType)} {entry.progress}</span></button>{/each}</div>
+      {#if summary?.recentItems.length}<div class="compact-rows">{#each summary.recentItems.slice(0, 6).map(currentEntry) as entry (entry.mediaId)}<button class="compact-row" aria-label={`Open recent ${entry.media.title}`} onclick={() => onOpen(entry.media)}><span class="row-cover"><MiniCover url={entry.media.posterUrl} thumbnail={entry.media.thumbnailUrl} preview={entry.media.previewUrl} title={entry.media.title} /></span><span class="row-copy"><strong>{entry.media.title}</strong><span>{statusLabel(entry.status, entry.mediaType)}</span></span><span class="recent-progress mono">{unitLabel(entry.mediaType)} {entry.progress}</span></button>{/each}</div>
       {:else if loading}<p class="section-notice" role="status">Loading recent activity…</p>
       {:else if error}<p class="section-notice">Recent activity is unavailable until the dashboard reloads.</p>
       {:else}<p class="section-notice">Your recent library activity will appear here.</p>{/if}
@@ -146,19 +170,19 @@
   .section-link { background: transparent; color: var(--secondary); border: none; padding: 8px 0 8px 8px; display: flex; align-items: center; gap: 2px; font-size: 12px; min-height: 36px; }
   .section-link:hover { color: var(--bookmark-bright); }
   .continue-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,280px),1fr)); column-gap: 24px; }
-  .continue-card { display: grid; grid-template-columns: 64px minmax(0,1fr); border-bottom: 1px solid var(--border); padding: 16px 0; gap: 14px; }
+  .continue-card { display: grid; grid-template-columns: 88px minmax(0,1fr); border-bottom: 1px solid var(--border); padding: 16px 0; gap: 14px; }
   .cover-button { padding: 0; border: 0; background: transparent; align-self: start; }
   .continue-info { min-width: 0; display: flex; flex-direction: column; justify-content: center; }
   .title-link { display: block; overflow: hidden; overflow-wrap: anywhere; height: 2.9em; color: var(--text); font-size: 14px; line-height: 1.45; font-weight: 550; text-align: left; border: 0; background: transparent; padding: 0; border-radius: 2px; }
   .title-link > span { display: -webkit-box; line-clamp: 2; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; height: 2.9em; }
   .title-link:hover { color: var(--bookmark-bright); }
-  .entry-status { font-size: 11px; color: var(--secondary); margin-top: 4px; }
-  .entry-bottom { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 6px; margin: 4px 0; font-size: 12px; }
+  .entry-status { font-size: 12px; color: var(--secondary); margin-top: 4px; }
+  .entry-bottom { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 6px; margin: 2px 0 6px; font-size: 13px; font-variant-numeric: tabular-nums; }
   .progress-position { min-width: 0; line-height: 1.5; overflow-wrap: anywhere; border-left: 2px solid var(--bookmark); padding-left: 7px; color: var(--text); }
   .secondary { color: var(--secondary); }
-  .rate-button { display: flex; align-items: center; justify-content: flex-end; gap: 4px; border: 0; background: transparent; color: var(--amber); padding: 6px 0 6px 6px; font-size: 12px; min-height: 36px; min-width: 44px; }
-  .progress-action { display: flex; align-items: center; gap: 6px; background: transparent; color: var(--bookmark-bright); border: 1px solid var(--border-lit); border-radius: 4px; padding: 8px; font-size: 11px; min-height: 36px; justify-content: center; }
-  .progress-action:hover:enabled { background: var(--bookmark-wash); }
+  .rate-button { display: flex; align-items: center; justify-content: flex-end; gap: 4px; border: 0; background: transparent; color: var(--amber); padding: 6px; font-size: 14px; min-height: 44px; min-width: 44px; }
+  .progress-action { display: flex; align-items: center; gap: 6px; background: transparent; color: var(--bookmark-bright); border: 1px solid var(--border-lit); border-radius: 4px; padding: 8px; font-size: 13px; min-height: 44px; font-variant-numeric: tabular-nums; justify-content: center; }
+  .progress-action:hover:enabled, .rate-button:hover:enabled { background: var(--bookmark-wash); }
   .quiet-empty { border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 32px 20px; text-align: center; color: var(--secondary); }
   .quiet-empty h3 { color: var(--text); font-size: 14px; font-weight: 600; margin: 12px 0 8px; }
   .quiet-empty p { font-size: 12px; line-height: 1.6; margin: 0 0 16px; }
@@ -178,5 +202,5 @@
   .row-time { font-size: 12px; color: var(--text); }
   .recent-progress { font-size: 10px; color: var(--secondary); white-space: nowrap; }
   @media (max-width: 1100px) { .dashboard-columns { grid-template-columns: minmax(0,1fr); } .dashboard-aside { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); border-left: 0; border-top: 1px solid var(--border); padding: 24px 0 0; } }
-  @media (max-width: 640px) { h1 { font-size: 28px; } .home-actions .refresh-dashboard { font-size: 0; padding: 12px; min-width: 44px; } .home-actions .statistics-link { padding: 10px; } .home-type > span { flex-basis: 100%; margin: 10px 0 0; } .dashboard-aside { grid-template-columns: minmax(0,1fr); } .progress-action, .rate-button { min-height: 44px; } .recommendation-grid { grid-template-columns: repeat(auto-fill,minmax(min(100%,130px),1fr)); } .recommendation-card { max-width: 160px; } }
+  @media (max-width: 640px) { h1 { font-size: 28px; } .home-actions .refresh-dashboard { font-size: 0; padding: 12px; min-width: 44px; } .home-actions .statistics-link { padding: 10px; } .home-type > span { flex-basis: 100%; margin: 10px 0 0; } .dashboard-aside { grid-template-columns: minmax(0,1fr); } .recommendation-grid { grid-template-columns: repeat(auto-fill,minmax(min(100%,130px),1fr)); } .recommendation-card { max-width: 160px; } }
 </style>

@@ -48,6 +48,69 @@ positions, scores or times are compared. Keep normal text readable without the
 high-contrast theme; preserve that theme and reduced-motion support independently.
 Existing persisted theme values remain compatible even if display labels change.
 
+### Collection interactions
+
+Keep local and catalog searches independent. A local miss must offer a local
+way to recover. Name the destination before transferring a term to Discover
+or another provider. Use the same source routing as the bridge. Only present
+filters that the selected catalog can apply.
+
+When a different spelling or translation matches a local search, keep the
+usual title and show the matching name below it. Associate that name with
+both the cover and title for screen readers. Clear it with the query.
+
+Enter in the search field moves to the first result or recovery action, even
+when the request is still in flight. A newer query or a deliberate focus
+change cancels this movement. Keep focus in the active dialog or title page.
+At compact widths switch to a status or collection menu before tabs overflow.
+Keep the selected tag and list visible when their editor is collapsed.
+
+In Discover, place the library action in the top right of the cover. The
+small circle has a 44px target and a separate focus ring. The rest of the
+poster opens details. Keep captions aligned before and after a save. Using
+the pointer keeps the cover in place, while a keyboard quick add can lead
+straight to the first progress action.
+
+Use the same glyph for each status on the shelf, tracking panel and schedule.
+Pair colour with an icon and a readable name. The status menu marks the last
+confirmed choice and writes only on selection. A failed save keeps the old
+state. Keep removal in the title page's confirmation flow.
+
+Pair the bookmark with the increment. Preserve the difference between an
+unrated title and a zero rating. Keep the saved status independent from a
+fully logged progress count. On Home, identify the next unit to log and use
+the committed value while refreshing the summary.
+
+Give the episode or chapter count a compact, noninteractive tag. Use a single
+fraction on a tracked card, keep the full unit in its tooltip and leave the
+increment as a separate button. Use a dash for an unknown total. A fully
+logged count can be green even when the person has chosen another status.
+
+### Reading and external content
+
+Offer Chapters on manga and Where to watch on supported anime. Keep source
+selection separate from the catalog preference. Name the provider before
+sending a search. Mark external links with an outward arrow and explain
+where they open. Show group and language information when available.
+
+Keep the chapter label, page number and navigation visible until the reader
+hides the controls. A center tap, F or Escape brings them back. Keep the
+restore button reachable by keyboard when it fades. In a spread, match the
+page order, buttons, slider, arrows and edge gestures to the chosen direction.
+Return to one page when the window is too narrow. Preserve the selected page
+and vertical position across zoom and window changes.
+
+Closing the reader returns to the chapter list with its filters intact or
+to Open CBZ in My library. A bookmark belongs to one edition or local file.
+Only an explicit Log +1 changes the library counter. Standalone comics have
+no tracking controls.
+
+### Artwork fallbacks
+
+For missing or unreadable artwork, use the same initial and muted book colour
+on the shelf, Home and the title page. Keep the title in its caption. Retain the
+open action on the shelf and omit enlargement when there is no image.
+
 The current Tauri client offers System, Dark, Light and High contrast. Dark retains
 the `Nebula dark` wire value and the existing default. System stores the preference
 and resolves it separately for the document, with one removable OS-change observer.

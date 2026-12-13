@@ -3,6 +3,7 @@
   import { Check, Folder, Pencil, Plus, Save, Tag, Trash2, X } from '@lucide/svelte';
   import type { Entry } from '../types';
   import { rememberDraft, restoreDraft } from '../drafts';
+  import { restoreActionFocus } from '../focus';
   import TitleDates from './TitleDates.svelte';
 
   let { entry, busy = false, onNotes, onReview, onOrganization, onDates, onRemove }:
@@ -76,7 +77,7 @@
   }
   async function change(name: string, action: () => Promise<void>) {
     if (locked) return;
-    const focused = document.activeElement as HTMLElement | null;
+    const focused = document.activeElement;
     saving = name;
     error = '';
     try { await action(); }
@@ -84,10 +85,9 @@
     finally {
       saving = '';
       await tick();
-      if (panel?.isConnected && document.activeElement === document.body && focused && panel.contains(focused)) {
+      if (panel?.isConnected && panel.contains(focused)) {
         const fallback = name === 'organization' ? '#title-tags' : name === 'remove' ? '#remove-title' : `#title-${name}`;
-        const target = focused.isConnected && !focused.matches(':disabled') ? focused : panel.querySelector<HTMLElement>(fallback);
-        target?.focus({ preventScroll: true });
+        restoreActionFocus(focused, panel.querySelector<HTMLElement>(fallback));
       }
     }
   }
@@ -95,7 +95,10 @@
     if (locked) return;
     confirmRemove = true;
     await tick();
-    if (keepButton?.isConnected && document.activeElement === document.body) keepButton.focus();
+    if (keepButton?.isConnected && document.activeElement === document.body) {
+      keepButton.focus({ preventScroll: true });
+      keepButton.closest('.confirmation')?.scrollIntoView({ block: 'nearest' });
+    }
   }
   async function keepTitle() { confirmRemove = false; await tick(); panel?.querySelector<HTMLElement>('#remove-title')?.focus({ preventScroll: true }); }
 </script>
@@ -156,7 +159,7 @@
   .draft-help { margin: 0 0 8px; color: var(--secondary); font-size: 11px; line-height: 1.6; }
   .journal-section + .journal-section { border-top: 1px solid var(--border); }
   .editor-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; min-height: 48px; }
-  .editor-toggle { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 7px 0 7px 8px; font-size: 11px; background: transparent; border: 0; color: var(--lavender); }
+  .editor-toggle { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 7px 0 7px 8px; font-size: 12px; background: transparent; border: 0; color: var(--lavender); }
   .draft-label { color: var(--amber); font-size: 10px; }
   form { padding: 4px 0 14px; }
   label { display: flex; gap: 6px; align-items: center; color: var(--secondary); font-size: 12px; margin-bottom: 8px; }
@@ -166,7 +169,7 @@
   .field-actions { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
   .field-help { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; margin-top: 6px; font-size: 10px; color: var(--secondary); }
   .field-help.limit-error { color: var(--red); }
-  .field-actions button { min-height: 36px; padding: 7px 11px; font-size: 11px; }
+  .field-actions button { min-height: 44px; padding: 7px 11px; font-size: 12px; }
   .discard-button { background: transparent; color: var(--secondary); border: 0; margin-right: auto; }
   .saved-text { margin: 0 0 16px; font-size: 13px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
   .organization-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; }
@@ -175,9 +178,12 @@
   .chips span { display: block; max-width: 100%; overflow-wrap: anywhere; font-size: 10px; padding: 3px 6px; background: var(--raised); border: 1px solid var(--border); border-radius: 4px; color: var(--secondary); }
   .organization-help { margin: 10px 0 0; font-size: 11px; color: var(--secondary); }
   .remove-row { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
-  .remove-button { color: var(--secondary); background: transparent; border: none; display: inline-flex; align-items: center; gap: 6px; font-size: 11px; padding: 8px 0; }
+  .remove-button { color: var(--secondary); background: transparent; border: none; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; min-height: 44px; padding: 8px 0; }
   .remove-button:hover:enabled { color: var(--red); }
-  .confirmation { color: var(--secondary); font-size: 12px; }.confirmation p { margin: 0 0 12px; line-height: 1.6; }.confirmation > div { display: flex; gap: 8px; flex-wrap: wrap; }
+  .confirmation { color: var(--secondary); font-size: 13px; scroll-margin-block: 16px; }
+  .confirmation p { margin: 0 0 12px; line-height: 1.6; }
+  .confirmation > div { display: flex; gap: 12px; flex-wrap: wrap; }
+  .confirmation button { min-height: 44px; }
   .error-text { margin: 14px 0 0; }
   @media (max-width: 640px) { .journal-panel { padding: 18px; } .organization-fields { grid-template-columns: 1fr; gap: 16px; } .editor-heading { gap: 4px 8px; } .draft-label { order: 3; width: 100%; padding-bottom: 8px; } }
 </style>

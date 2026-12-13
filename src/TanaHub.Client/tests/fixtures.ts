@@ -76,7 +76,9 @@ export class MockLibrary {
       }
       const overridden = await this.override?.(request);
       const result = overridden === undefined ? this.dispatch(request) : overridden;
-      await route.fulfill({ json: { result } });
+      if (request.method === 'reading.page' && Buffer.isBuffer(result)) {
+        await route.fulfill({ contentType: 'application/octet-stream', body: result });
+      } else await route.fulfill({ json: { result } });
     });
   }
 
@@ -84,6 +86,8 @@ export class MockLibrary {
     const item = this.catalog.get(String(params.mediaId));
     const existing = this.entries.get(String(params.mediaId));
     switch (method) {
+      case 'reading.state': return { servers: [], editions: [] };
+      case 'media.watch': return { episodes: [], services: [] };
       case 'library.list': {
         const search = String(params.search ?? '').toLocaleLowerCase();
         const records = [...this.entries.values()].filter((record) =>
@@ -91,7 +95,8 @@ export class MockLibrary {
           (!params.status || record.status === params.status) &&
           (!params.tag || record.tags?.includes(String(params.tag))) &&
           (!params.customList || record.customLists?.includes(String(params.customList))) &&
-          (!search || `${record.media.title} ${record.media.romaji} ${record.notes ?? ''}`.toLocaleLowerCase().includes(search)),
+          (!search || [record.media.title, record.media.romaji, record.media.nativeTitle, record.mediaId,
+            record.notes, ...(record.tags ?? []), ...(record.customLists ?? [])].some(value => value?.toLocaleLowerCase().includes(search))),
         );
         records.sort((left, right) => params.sort === 'Title' ? left.media.title.localeCompare(right.media.title)
           : params.sort === 'Score' ? (right.score ?? -1) - (left.score ?? -1)
@@ -199,7 +204,11 @@ export class MockLibrary {
   }
 }
 
-export const test = base.extend<{ library: MockLibrary; appErrors: string[] }>({
+export const test = base.extend<{ library: MockLibrary; appErrors: string[]; tabKey: string }>({
+  tabKey: async ({ browserName }, use) => {
+    // macOS WebKit uses Option+Tab to include links and buttons in keyboard navigation.
+    await use(browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
+  },
   library: async ({ page }, use) => {
     const library = new MockLibrary();
     await library.attach(page);

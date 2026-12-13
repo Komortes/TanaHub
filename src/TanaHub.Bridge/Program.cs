@@ -45,7 +45,7 @@ internal static class Program
                     cache.PutRange(items);
                     await cache.FlushAsync(ct);
                 });
-            await BridgeProtocol.RunAsync(handler, Console.In, Console.Out, cancellation.Token);
+            await BridgeProtocol.RunAsync(handler, Console.In, Console.Out, cancellation.Token, Console.OpenStandardOutput());
             return 0;
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)

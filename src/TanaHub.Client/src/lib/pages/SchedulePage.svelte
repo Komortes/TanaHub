@@ -3,6 +3,7 @@
   import { featureApi } from '../feature-api';
   import { formatLabel, statusLabel } from '../types';
   import type { ScheduleResult } from '../feature-types';
+  import StatusIcon from '../components/StatusIcon.svelte';
   import MiniCover from './MiniCover.svelte';
   import { dayKey, offsetDay, scheduleWindow, type ScheduleRange } from './schedule-time';
 
@@ -66,7 +67,10 @@
   {#if error}<div class="load-error" role="alert"><AlertCircle size={20} /><div><strong>The schedule could not load</strong><p>{error}</p></div><button class="ghost-button" onclick={retry}>Try again</button></div>
   {:else if loading}<div class="schedule-skeletons" role="status" aria-label="Loading airing schedule">{#each Array(4) as _}<span></span>{/each}</div>
   {:else if !groups.length}<div class="empty-state"><div class="empty-icon"><CalendarDays size={30} strokeWidth={1.4} /></div><h2>No upcoming episodes</h2><p>{libraryOnly ? 'No titles in your library are airing in this period. Try another date range or turn off the library filter.' : 'No episodes are scheduled in this period. Try another date range.'}</p></div>
-  {:else}<div class="schedule-days">{#each groups as items}<section class="day-group" aria-label={heading(items[0].airingAt)}><h2>{heading(items[0].airingAt)}<span>{items.length} {items.length === 1 ? 'episode' : 'episodes'}</span></h2><div class="schedule-rows">{#each items as item (`${item.mediaId}:${item.episode}:${item.airingAt}`)}<button class="schedule-row" aria-label={`Open ${item.title}, episode ${item.episode}`} title={item.title} onclick={() => onOpenId(item.mediaId)}><span class="airing-time mono">{time(item.airingAt)}</span><span class="schedule-cover"><MiniCover url={item.posterUrl} title={item.title} /></span><span class="episode-info"><strong>{item.title}</strong><span><span class="mono">EP {item.episode}</span><span class="format" title={formatLabel(item.format)}>{formatLabel(item.format)}</span>{#if item.inLibrary}<span class="library-badge"><BookMarked size={11} />{item.status ? statusLabel(item.status, 'Anime') : 'In library'}</span>{/if}</span></span><span class="row-chevron" aria-hidden="true">›</span></button>{/each}</div></section>{/each}</div>{/if}
+  {:else}<div class="schedule-days">{#each groups as items}<section class="day-group" aria-label={heading(items[0].airingAt)}><h2>{heading(items[0].airingAt)}<span>{items.length} {items.length === 1 ? 'episode' : 'episodes'}</span></h2><div class="schedule-rows">{#each items as item (`${item.mediaId}:${item.episode}:${item.airingAt}`)}<button class="schedule-row" aria-label={`Open ${item.title}, episode ${item.episode}`} title={item.title} onclick={() => onOpenId(item.mediaId)}><span class="airing-time mono">{time(item.airingAt)}</span><span class="schedule-cover"><MiniCover url={item.posterUrl} title={item.title} /></span><span class="episode-info"><strong>{item.title}</strong><span><span class="mono">EP {item.episode}</span><span class="format" title={formatLabel(item.format)}>{formatLabel(item.format)}</span>{#if item.inLibrary}<span class="library-badge" data-status={item.status}>
+          {#if item.status}<StatusIcon status={item.status} type="Anime" size={14} />{statusLabel(item.status, 'Anime')}
+          {:else}<BookMarked size={13} />In library{/if}
+        </span>{/if}</span></span><span class="row-chevron" aria-hidden="true">›</span></button>{/each}</div></section>{/each}</div>{/if}
 </section>
 
 <style>
@@ -98,8 +102,8 @@
   .episode-info > span { display: grid; grid-template-columns: max-content minmax(0,1fr); align-items: start; gap: 6px 12px; font-size: 12px; line-height: 1.5; color: var(--secondary); min-height: 42px; }
   .episode-info > span > .mono { white-space: nowrap; }
   .format { color: var(--muted); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .library-badge { display: inline-flex; align-items: center; gap: 5px; grid-column: 1 / -1; justify-self: start; color: var(--secondary); font-size: 11px; }
-  .library-badge :global(svg) { color: var(--bookmark); flex-shrink: 0; }
+  .library-badge { display: inline-flex; align-items: center; gap: 5px; grid-column: 1 / -1; justify-self: start; color: var(--secondary); font-size: 12px; }
+  .library-badge :global(svg) { color: var(--status-color, var(--bookmark)); flex-shrink: 0; }
   .row-chevron { font-size: 26px; color: var(--muted); }
   .schedule-skeletons { display: flex; flex-direction: column; }
   .schedule-skeletons span { background: var(--shell); border-bottom: 1px solid var(--border); height: 120px; animation: pulse 1.5s ease-in-out infinite; }

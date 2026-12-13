@@ -9,11 +9,14 @@ import type { Plugin } from 'vite';
 interface RpcResponse {
   id: string;
   result?: unknown;
+  binaryLength?: number;
   error?: { code?: string; message: string };
 }
 
 interface PendingRequest {
   id: string;
+  page: boolean;
+  binary?: { data: Buffer; offset: number };
   resolve: (response: RpcResponse) => void;
   reject: (error: Error) => void;
 }
@@ -21,7 +24,7 @@ interface PendingRequest {
 export class BridgeRpc {
   private child: ChildProcessWithoutNullStreams | undefined;
   private pending: PendingRequest | undefined;
-  private buffer = '';
+  private buffer = Buffer.alloc(0);
   private queue = Promise.resolve();
   private queued = 0;
   private closed = false;
@@ -51,32 +54,9 @@ export class BridgeRpc {
     }
     const child = spawn(this.binary, this.args, { stdio: 'pipe', windowsHide: true });
     this.child = child;
-    this.buffer = '';
-    child.stdout.setEncoding('utf8');
-    child.stdout.on('data', (chunk: string) => {
-      if (this.child !== child) return;
-      this.buffer += chunk;
-      if (Buffer.byteLength(this.buffer, 'utf8') > 8 * 1024 * 1024) {
-        this.fail(new Error('TanaHub core response exceeded the supported limit.'));
-        return;
-      }
-      let newline: number;
-      while ((newline = this.buffer.indexOf('\n')) >= 0) {
-        const line = this.buffer.slice(0, newline);
-        this.buffer = this.buffer.slice(newline + 1);
-        try {
-          const response = JSON.parse(line) as RpcResponse;
-          if (!this.pending || response.id !== this.pending.id) {
-            this.fail(new Error('TanaHub core response did not match its request.'));
-            return;
-          }
-          this.pending.resolve(response);
-          this.pending = undefined;
-        } catch {
-          this.fail(new Error('TanaHub core returned an invalid response.'));
-          return;
-        }
-      }
+    this.buffer = Buffer.alloc(0);
+    child.stdout.on('data', (chunk: Buffer) => {
+      if (this.child === child) this.receive(chunk);
     });
     child.stderr.on('data', (chunk: Buffer) => { console.error(`[TanaHub core] ${chunk.toString().trim()}`); });
     child.stdin.on('error', (error) => {
@@ -91,6 +71,40 @@ export class BridgeRpc {
     return child;
   }
 
+  private receive(chunk: Buffer): void {
+    const pending = this.pending;
+    if (!pending) return this.fail(new Error('TanaHub core response did not match its request.'));
+    if (!pending.binary) {
+      const newline = chunk.indexOf(10);
+      this.buffer = Buffer.concat([this.buffer, newline < 0 ? chunk : chunk.subarray(0, newline)]);
+      if (this.buffer.length > 8 * 1024 * 1024) return this.fail(new Error('TanaHub core response exceeded the supported limit.'));
+      if (newline < 0) return;
+      let header: RpcResponse;
+      try { header = JSON.parse(this.buffer.toString('utf8')) as RpcResponse; }
+      catch { return this.fail(new Error('TanaHub core returned an invalid response.')); }
+      this.buffer = Buffer.alloc(0);
+      if (header?.id !== pending.id) return this.fail(new Error('TanaHub core response did not match its request.'));
+      chunk = chunk.subarray(newline + 1);
+      const size = header.binaryLength;
+      if (size === undefined) {
+        if (chunk.length || (pending.page && !header.error)) return this.fail(new Error('Invalid TanaHub response framing.'));
+        this.pending = undefined;
+        pending.resolve(header);
+        return;
+      }
+      if (!pending.page || header.error || header.result !== undefined || !Number.isSafeInteger(size) || size < 1 || size > 16 * 1024 * 1024)
+        return this.fail(new Error('Invalid TanaHub page header.'));
+      pending.binary = { data: Buffer.alloc(size), offset: 0 };
+    }
+    const binary = pending.binary;
+    if (chunk.length > binary.data.length - binary.offset) return this.fail(new Error('Invalid TanaHub page length.'));
+    binary.offset += chunk.copy(binary.data, binary.offset);
+    if (binary.offset === binary.data.length) {
+      this.pending = undefined;
+      pending.resolve({ id: pending.id, result: binary.data });
+    }
+  }
+
   private async performRequest(method: string, params: Record<string, unknown>): Promise<unknown> {
     if (this.closed) throw new Error('TanaHub development bridge is closed.');
     const child = this.start();
@@ -99,7 +113,7 @@ export class BridgeRpc {
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       const response = await new Promise<RpcResponse>((resolve, reject) => {
-        this.pending = { id, resolve, reject };
+        this.pending = { id, page: method === 'reading.page', resolve, reject };
         timer = setTimeout(() => {
           this.fail(new Error(`TanaHub core did not respond within ${timeout / 1000} seconds. Try the action again.`));
         }, timeout);
@@ -115,7 +129,7 @@ export class BridgeRpc {
   private fail(error: Error): void {
     const child = this.child;
     this.child = undefined;
-    this.buffer = '';
+    this.buffer = Buffer.alloc(0);
     const pending = this.pending;
     this.pending = undefined;
     pending?.reject(error);
@@ -138,7 +152,8 @@ export async function readRequest(request: IncomingMessage): Promise<{ method: s
   }
   const parsed = JSON.parse(body) as { method?: unknown; params?: unknown };
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Invalid TanaHub request.');
-  if (typeof parsed.method !== 'string' || !/^[a-zA-Z][a-zA-Z0-9.]{0,99}$/.test(parsed.method)) {
+  // Only the native file chooser may send an archive path to the sidecar.
+  if (typeof parsed.method !== 'string' || parsed.method === 'reading.local' || !/^[a-zA-Z][a-zA-Z0-9.]{0,99}$/.test(parsed.method)) {
     throw new Error('Invalid TanaHub request method.');
   }
   if (parsed.params !== undefined && (parsed.params === null || typeof parsed.params !== 'object' || Array.isArray(parsed.params))) {
@@ -164,7 +179,8 @@ export function bridgeDevPlugin(): Plugin {
       const extension = process.platform === 'win32' ? '.exe' : '';
       const bridge = new BridgeRpc(join(clientRoot, 'src-tauri', 'binaries', `TanaHub.Bridge-${target}${extension}`));
       const authBridge = new BridgeRpc(join(clientRoot, 'src-tauri', 'binaries', `TanaHub.Bridge-${target}${extension}`));
-      const close = () => { bridge.close(); authBridge.close(); };
+      const reader = new BridgeRpc(join(clientRoot, 'src-tauri', 'binaries', 'TanaHub.Bridge-' + target + extension));
+      const close = () => { bridge.close(); authBridge.close(); reader.close(); };
       process.once('exit', close);
       server.httpServer?.once('close', () => {
         close();
@@ -181,8 +197,17 @@ export function bridgeDevPlugin(): Plugin {
           return;
         }
         void readRequest(request)
-          .then(({ method, params }) => (method === 'anilist.connect' ? authBridge : bridge).request(method, params))
-          .then((result) => send(response, 200, { result }))
+          .then(({ method, params }) => {
+            const target = method === 'anilist.connect' ? authBridge
+              : method.startsWith('reading.') || method === 'media.watch' ? reader : bridge;
+            return target.request(method, params);
+          })
+          .then((result) => {
+            if (Buffer.isBuffer(result)) {
+              response.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+              response.end(result);
+            } else send(response, 200, { result });
+          })
           .catch((error: unknown) => {
             const message = error instanceof Error ? error.message : 'TanaHub core request failed.';
             send(response, 500, { error: { message } });

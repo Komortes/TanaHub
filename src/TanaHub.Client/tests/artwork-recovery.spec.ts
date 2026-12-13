@@ -52,7 +52,9 @@ async function expectLoaded(image: Locator) {
 
 for (const collection of ['library', 'discover'] as const) {
   test(`${collection}: opening a title gives visible artwork the next free slots and Back resumes covers`, async ({ page, library }) => {
-    await page.setViewportSize({ width: 1440, height: 1200 });
+    // Five covers per row keep the last of 24 compact catalog cards outside
+    // the 240px prefetch margin while leaving room for the character artwork.
+    await page.setViewportSize({ width: 1280, height: 1200 });
     library.entries.clear();
     library.catalog.clear();
     for (let index = 0; index < 48; index += 1) {
@@ -85,6 +87,7 @@ for (const collection of ['library', 'discover'] as const) {
       expect(images.peak, 'The initial collection must use at most four image loads').toBe(4);
       // More covers are close enough to need loading, while distant covers stay deferred.
       await expect(cards.nth(4)).toBeInViewport();
+      expect((await cards.last().boundingBox())!.y).toBeGreaterThan(page.viewportSize()!.height + 240);
       await expect(cards.last().locator('img')).not.toHaveAttribute('src', /./);
 
       await page.getByRole('button', { name: 'Open Queue story 00', exact: true }).click();

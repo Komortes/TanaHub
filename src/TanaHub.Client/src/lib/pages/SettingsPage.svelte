@@ -4,6 +4,7 @@
   import { featureApi } from '../feature-api';
   import { saveExport, isDesktop } from '../native';
   import { version } from '../../../package.json';
+  import ReadingSources from '../reading/ReadingSources.svelte';
   import DesktopUpdates from '../components/DesktopUpdates.svelte';
   import type { Settings, SettingsPatch, NotificationSupport, ImportPreview, UpdateCheck } from '../feature-types';
   let { data, loading = false, loadError = '', busy = '', onReload, onSave, onConnect, onSync, onDisconnect, onLibraryChanged }:
@@ -134,7 +135,7 @@
           {:else}{notificationSupport?.reason || 'System reminders are not available on this system.'}{/if}
         </div>
         <label class="toggle"><span><strong>Offline cache</strong><small>Keep previously loaded titles available.</small></span><input type="checkbox" role="switch" aria-label="Offline cache" checked={data.offlineCacheEnabled} disabled={disabled} onchange={(event) => void toggle(event, 'offlineCacheEnabled')} /></label>
-        <label class="field">Catalog source<select aria-label="Catalog source" value={data.preferredSyncSource} disabled={disabled} onchange={(event) => void select(event, 'preferredSyncSource')}><option value="AniList">AniList · anime and manga</option>{#if data.preferredSyncSource === 'MyAnimeList'}<option value="MyAnimeList" disabled>MyAnimeList · uses AniList</option>{/if}<option value="MangaDex">MangaDex · manga</option></select></label>
+        <label class="field">Catalog source<select id="catalog-source" aria-label="Catalog source" value={data.preferredSyncSource} disabled={disabled} onchange={(event) => void select(event, 'preferredSyncSource')}><option value="AniList">AniList · anime and manga</option>{#if data.preferredSyncSource === 'MyAnimeList'}<option value="MyAnimeList" disabled>MyAnimeList · uses AniList</option>{/if}<option value="MangaDex">MangaDex · manga</option></select></label>
         <p class="hint">AniList includes anime and manga. To browse MangaDex, select it here and choose Manga or All in Discover.</p>
         {#if data.preferredSyncSource === 'MyAnimeList'}<p class="hint">MyAnimeList uses the AniList catalog. You can still import and export MAL XML.</p>{/if}
         {@render feedback('preferences')}
@@ -156,6 +157,7 @@
         {/if}
         {@render feedback('anilist')}
       </section>
+      <ReadingSources />
       <section class="panel"><h2>Recognition</h2><p class="hint">Ready to use from Recognize. Images are sent to trace.moe or SauceNAO only when you choose Find matches.</p>
         <label class="field">SauceNAO API key<input aria-label="SauceNAO API key" type="password" bind:value={sauceKey} autocomplete="new-password" placeholder={data.hasSauceNaoApiKey ? 'Saved · enter to replace' : 'Optional API key'} disabled={disabled} /></label>
         <div class="actions"><button class="ghost-button" disabled={disabled || !sauceKey.trim()} onclick={() => void run('save-key', async () => { await save({ sauceNaoApiKey: sauceKey.trim() }); sauceKey = ''; })}>Save key</button>{#if data.hasSauceNaoApiKey}<button class="text-button" disabled={disabled} onclick={() => void run('clear-key', () => save({ sauceNaoApiKey: '' }))}>Remove key</button>{/if}</div>

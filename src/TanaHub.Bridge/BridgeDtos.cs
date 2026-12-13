@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using TanaHub.Domain.Models;
 
 namespace TanaHub.Bridge;
@@ -73,6 +74,8 @@ public sealed record LibraryEntryDto(
     public IReadOnlyList<string> CustomLists { get; init; } = [];
     public DateTimeOffset? StartedAt { get; init; }
     public DateTimeOffset? CompletedAt { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? MatchedTitle { get; init; }
 }
 
 public sealed record CharacterDto(string Name, string? ImageUrl, string Role);

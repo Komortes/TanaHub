@@ -99,6 +99,8 @@ pub struct ArtworkCache {
 impl ArtworkCache {
     pub fn new(root: Option<PathBuf>) -> Self {
         let client = Client::builder()
+            // MangaDex rejects anonymous cover requests without a User-Agent.
+            .user_agent(concat!("TanaHub/", env!("CARGO_PKG_VERSION")))
             .https_only(true)
             .timeout(Duration::from_secs(12))
             .redirect(Policy::custom(|attempt| {

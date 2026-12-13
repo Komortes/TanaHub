@@ -11,6 +11,15 @@ await writeFile(fixture, `
 import { createInterface } from 'node:readline';
 for await (const line of createInterface({ input: process.stdin })) {
   const { id, method, params } = JSON.parse(line);
+  if (method === 'reading.page') {
+    process.stdout.write(JSON.stringify({ id, binaryLength: params.size ?? 5 }) + '\\n');
+    if (!params.size) {
+      process.stdout.write(Buffer.from([0, 10, 255]));
+      await new Promise(resolve => setTimeout(resolve, 5));
+      process.stdout.write(Buffer.from([13, 1]));
+    }
+    continue;
+  }
   if (method === 'exit') process.exit(1);
   if (method === 'timeout') { await new Promise(resolve => setTimeout(resolve, 10000)); continue; }
   if (method === 'mismatch') { console.log(JSON.stringify({ id: 'wrong', result: null })); continue; }
@@ -28,6 +37,9 @@ try {
   const decoded = await readRequest(splitChunks);
   assert.equal(decoded.params.notes, 'Продолжить вечером 日本語');
   await assert.rejects(readRequest(Readable.from(['null'])), /Invalid TanaHub request/);
+  for (const method of ['reading.local', ' reading.local', 'reading.local\u00a0']) {
+    await assert.rejects(readRequest(Readable.from([JSON.stringify({ method, params: { path: '/test.cbz' } })])), /Invalid TanaHub request/);
+  }
   const imageRequest = JSON.stringify({ method: 'recognition.run', params: { imageBase64: 'a'.repeat(1024 * 1024) } });
   assert.equal((await readRequest(Readable.from([imageRequest]))).params.imageBase64.length, 1024 * 1024);
   await assert.rejects(readRequest(Readable.from(['a'.repeat(20 * 1024 * 1024 + 1)])), /too large/);
@@ -37,6 +49,9 @@ try {
     bridge.request('echo', { value: 3 }),
   ]);
   assert.deepEqual(results.map(result => result.value), [1, 2, 3]);
+  assert.deepEqual(await bridge.request('reading.page', {}), Buffer.from([0, 10, 255, 13, 1]));
+  assert.deepEqual(await bridge.request('echo', { next: '読書' }), { next: '読書' });
+  await assert.rejects(bridge.request('reading.page', { size: 16 * 1024 * 1024 + 1 }), /page header/);
   await assert.rejects(bridge.request('error', {}), /Invalid score/);
   assert.deepEqual(await bridge.request('echo', { after: 'backend error' }), { after: 'backend error' });
   await assert.rejects(bridge.request('exit', {}), /stopped unexpectedly/);

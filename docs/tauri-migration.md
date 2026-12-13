@@ -27,6 +27,12 @@ The preview packages target Apple Silicon macOS 15+, Windows x64 and Linux x64.
 Windows/Linux interactive platform verification is still pending. Cross
 compilation is intentionally rejected by the preparation script.
 
+On `osx-arm64` only, the [bridge runtime configuration](../src/TanaHub.Bridge/TanaHub.Bridge.csproj)
+selects the [built-in runtime service resolver](https://github.com/dotnet/runtime/blob/v10.0.10/src/libraries/Microsoft.Extensions.DependencyInjection/src/ServiceProvider.cs)
+after intermittent crashes in the dynamic resolver during startup. The
+prepared-core check on Apple Silicon also repeats startup against a persisted
+library. Recheck both the prepared and bundled executables after runtime upgrades.
+
 macOS preview builds use an ad-hoc signature and are not notarized. Gatekeeper
 warnings are expected; see [installation instructions](getting-started.md).
 Trusted distribution without this exception requires Developer ID signing and
@@ -54,16 +60,23 @@ same profile while editing its library or cached settings.
 
 ## Migrated workflows
 
-- Home: six real library metrics, status/type distributions, continue tracking,
-  recent titles, genre-based recommendations, and today's library airing schedule.
+- Home: next episode or chapter actions, recent titles, genre-based recommendations
+  and today's library airing schedule. Statistics opens separately under Home.
 - Library: all/anime/manga, status tabs, title/notes/organization search, tags and
   custom lists, sorting, pagination, grid/list views.
-- Discover: search, media type, genre and sorting; trending, current-year,
-  top-rated, upcoming and Korean manga collections.
+- Discover: the active source, search, media type and supported filters. AniList
+  offers genres and collections including the current anime year. MangaDex shows
+  manga ordered by follows, rating or date added. Search text stays local to the
+  library until the user chooses the handoff to Discover.
 - Full title page: banner, compact poster, localized titles, synopsis, genres,
   studio/duration/episode or chapter/volume metadata, characters, related titles,
   cached relation notices and refresh, cover lightbox, title copying, recognised
   provider links, expandable synopsis, keyboard focus and browser back navigation.
+- [Reading](reading.md) in the source build supports offline CBZ files from
+  the desktop picker and chapters from Suwayomi and Komga. Scroll, read by
+  page or use spreads. Each file or edition retains its own view and position.
+  Settings manages connections independently of the catalog preference.
+  MangaDex chapters and AniList streaming links open in the browser.
 - Tracking: status, compact progress stepper with explicit draft confirmation,
   remaining counts/time, confirmed reset and record-all secondary actions,
   shared 0–10 rating modal with draft, Save, Cancel and separate Clear. Notes,
@@ -148,8 +161,11 @@ complete; no production data conversion or deletion is performed.
 `TanaHub.Client` owns presentation and window lifecycle. `TanaHub.Bridge` owns
 protocol validation, enum/DTO mapping and service composition. Rust launches a
 fixed bundled executable and serializes requests over UTF-8 newline JSON, with
-bounded requests/responses, method-specific timeouts and child cleanup on application exit. OAuth uses a separate core session so browser authorization does not block ordinary library operations. The
-WebView receives no arbitrary process or filesystem permission.
+bounded requests and responses, method-specific timeouts and child cleanup on
+application exit. OAuth and reading each have a separate on-demand process.
+A successful `reading.page` reply includes a bounded binary body after its
+JSON header. The WebView decodes temporary image blobs and receives no
+arbitrary process or filesystem permission. See [ADR 0006](decisions/0006-connected-reading.md).
 
 Title copying uses the clipboard plugin's write-text permission only. Browser
 development uses the browser clipboard API. No clipboard-read permission is
@@ -173,6 +189,9 @@ removal restores collection search or the page heading.
 Library lists use local metadata and persisted posters without one remote request
 per card. Explicit details refresh remote metadata and fall back locally. A title
 never cached locally can show its provider ID until its details are retrieved.
+Desktop cover requests identify TanaHub and its package version to the existing
+allowed hosts. Browser-only development uses direct image requests, which some
+hosts decline. Unavailable covers get a consistent title-based placeholder.
 The core protocol is documented in [the bridge guide](../src/TanaHub.Bridge/README.md).
 
 ## Check
@@ -185,6 +204,8 @@ npm run test:transport
 npm run test:core
 npm exec playwright install chromium
 npm test
+npx playwright install webkit
+TANAHUB_TEST_BROWSER=webkit npm test
 ```
 
 Playwright fixtures intercept the development RPC so UI tests cannot alter the
@@ -203,10 +224,7 @@ exact iteration results and commands. `TANAHUB_TEST_BRIDGE_BINARY` can point
 
 ## Visual reference
 
-[Library concept](design/tauri-library-concept.png), generated with the built-in
-Image Gen tool from the existing DESIGN.md palette. Preserve the near-black
-indigo surfaces, restrained violet selection, cyan progress, amber score,
-portrait 2:3 covers and numeric monospace. The reference's illustrative personal
-score of 85/100 is intentionally adapted to the existing 0–10 storage contract.
-The existing TanaHub logo, actual provider covers, Repeating status and live title
-counts take precedence over representative content in the concept.
+Follow the [current interface direction](design/interface.md) for the graphite
+and paper palettes, progress bookmark, keyboard behavior and layout checks.
+The [early library concept](design/tauri-library-concept.png) is historical.
+Personal scores use 0–10. Catalog scores, when available, use 0–100.

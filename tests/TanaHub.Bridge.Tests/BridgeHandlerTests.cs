@@ -62,6 +62,29 @@ public sealed class BridgeHandlerTests
         Assert.Equal("https://example.test/saved.jpg", entry.GetProperty("media").GetProperty("posterUrl").GetString());
     }
 
+    [Theory]
+    [InlineData("星", "星")]
+    [InlineData("hoshi", "Hoshi")]
+    [InlineData("star", null)]
+    [InlineData("звёзд", "Звёздочка")]
+    public async Task LibrarySearchMatchesEachLocalTitleWithoutConsultingACatalog(string query, string? expectedMatch)
+    {
+        var manga = new Manga("mangadex:99b855a7-93bd-4b05-a948-c66ee1b3d73a",
+            new("Hoshi", "Star", "星") { AlternativeTitles = ["Звёздочка"] }, MediaFormat.Manga, MediaReleaseStatus.Releasing);
+        var library = new InMemoryUserLibraryService([new(manga.Id, MediaType.Manga, MediaListStatus.Current)]);
+        var handler = new BridgeHandler(new OfflineCatalog(), library, id => id == manga.Id ? manga : null);
+        var request = JsonSerializer.Serialize(new { id = "search", method = "library.list", @params = new { search = query } });
+
+        using var response = JsonDocument.Parse(await handler.HandleAsync(request));
+
+        var entry = Assert.Single(response.RootElement.GetProperty("result").GetProperty("items").EnumerateArray());
+        Assert.Equal(manga.Id, entry.GetProperty("mediaId").GetString());
+        Assert.Equal("Star", entry.GetProperty("media").GetProperty("title").GetString());
+        Assert.False(entry.GetProperty("media").TryGetProperty("alternativeTitles", out _));
+        if (expectedMatch is null) Assert.False(entry.TryGetProperty("matchedTitle", out _));
+        else Assert.Equal(expectedMatch, entry.GetProperty("matchedTitle").GetString());
+    }
+
     [Fact]
     public async Task LibraryListKeepsAnUncachedEntryAvailableOffline()
     {

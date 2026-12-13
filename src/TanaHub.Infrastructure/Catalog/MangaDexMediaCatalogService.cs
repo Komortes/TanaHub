@@ -14,8 +14,15 @@ internal sealed class MangaDexMediaCatalogService : IMediaCatalogService
     private const string CoverBase = "https://uploads.mangadex.org/covers";
 
     private readonly HttpClient httpClient;
+    private readonly OfflineCatalogCache offlineCache;
 
-    public MangaDexMediaCatalogService(HttpClient httpClient) => this.httpClient = httpClient;
+    public bool OfflineCacheEnabled { get; set; } = true;
+
+    public MangaDexMediaCatalogService(HttpClient httpClient, OfflineCatalogCache offlineCache)
+    {
+        this.httpClient = httpClient;
+        this.offlineCache = offlineCache;
+    }
 
     public async Task<Result<PagedResult<MediaItem>>> SearchAsync(
         MediaSearchQuery query,
@@ -47,6 +54,7 @@ internal sealed class MangaDexMediaCatalogService : IMediaCatalogService
                 return Failure<PagedResult<MediaItem>>("Empty response from MangaDex.");
 
             var items = response.Data.Select(ToMediaItem).ToArray();
+            await RememberAsync(items, cancellationToken);
             return Result<PagedResult<MediaItem>>.Success(
                 new PagedResult<MediaItem>(items, query.Page, limit, response.Total));
         }
@@ -74,7 +82,9 @@ internal sealed class MangaDexMediaCatalogService : IMediaCatalogService
             if (response?.Data is null)
                 return Failure<MediaItem>("Not found on MangaDex.");
 
-            return Result<MediaItem>.Success(ToMediaItem(response.Data));
+            var item = ToMediaItem(response.Data);
+            await RememberAsync([item], cancellationToken);
+            return Result<MediaItem>.Success(item);
         }
         catch (HttpRequestException ex)
         {
@@ -86,13 +96,46 @@ internal sealed class MangaDexMediaCatalogService : IMediaCatalogService
         }
     }
 
+    private async Task RememberAsync(IEnumerable<MediaItem> items, CancellationToken ct)
+    {
+        if (!OfflineCacheEnabled) return;
+        // A title can be added directly from search. The library only reads local
+        // metadata on the next launch, even if the preferred provider changes.
+        offlineCache.PutRange(items);
+        try
+        {
+            await offlineCache.FlushAsync(ct);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Return live results. The cache keeps pending changes for the next flush.
+        }
+    }
+
+    private static MediaTitle ToTitle(MangaDexManga manga)
+    {
+        var attrs = manga.Attributes;
+        var titles = attrs.Title ?? [];
+        var translations = attrs.AltTitles ?? [];
+        var english = titles.GetValueOrDefault("en");
+        var native = attrs.OriginalLanguage is { Length: > 0 } language
+            ? titles.GetValueOrDefault(language) ?? translations.Select(names => names.GetValueOrDefault(language))
+                .FirstOrDefault(name => !string.IsNullOrWhiteSpace(name))
+            : titles.GetValueOrDefault("ja");
+        var romaji = titles.GetValueOrDefault("ja-ro") ?? english ?? titles.Values.FirstOrDefault() ?? native ?? $"mangadex:{manga.Id}";
+
+        // Translations are search aliases. They do not replace the displayed edition name.
+        var aliases = titles.Values.Concat(translations.SelectMany(names => names.Values))
+            .Where(name => !string.IsNullOrWhiteSpace(name))
+            .Select(name => name.Trim())
+            .Except([romaji, english ?? string.Empty, native ?? string.Empty], StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        return new MediaTitle(romaji, english, native) { AlternativeTitles = aliases };
+    }
+
     private static Manga ToMediaItem(MangaDexManga manga)
     {
         var attrs = manga.Attributes;
-        var title = new MediaTitle(
-            attrs.Title?.GetValueOrDefault("ja-ro") ?? attrs.Title?.GetValueOrDefault("en") ?? attrs.Title?.Values.FirstOrDefault() ?? $"mangadex:{manga.Id}",
-            attrs.Title?.GetValueOrDefault("en"),
-            attrs.Title?.GetValueOrDefault("ja"));
 
         var formatTag = attrs.Tags?
             .Where(t => t.Attributes?.Group == "format")
@@ -127,7 +170,7 @@ internal sealed class MangaDexMediaCatalogService : IMediaCatalogService
             .Where(g => g.Length > 0)
             .ToArray() ?? [];
 
-        return new Manga($"mangadex:{manga.Id}", title, format, status)
+        return new Manga($"mangadex:{manga.Id}", ToTitle(manga), format, status)
         {
             StartYear = attrs.Year,
             Description = desc,
@@ -186,6 +229,8 @@ internal sealed class MangaDexMediaCatalogService : IMediaCatalogService
     private sealed class MangaDexMangaAttrs
     {
         [JsonPropertyName("title")] public Dictionary<string, string>? Title { get; init; }
+        [JsonPropertyName("altTitles")] public List<Dictionary<string, string>>? AltTitles { get; init; }
+        [JsonPropertyName("originalLanguage")] public string? OriginalLanguage { get; init; }
         [JsonPropertyName("description")] public Dictionary<string, string>? Description { get; init; }
         [JsonPropertyName("status")] public string? Status { get; init; }
         [JsonPropertyName("year")] public int? Year { get; init; }

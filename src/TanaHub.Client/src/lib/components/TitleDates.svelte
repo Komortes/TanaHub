@@ -3,6 +3,7 @@
   import { CalendarDays, Pencil, Plus, Save, X } from '@lucide/svelte';
   import type { Entry } from '../types';
   import { rememberDraft, restoreDraft } from '../drafts';
+  import { restoreActionFocus } from '../focus';
 
   let { entry, busy = false, onSave }:
     { entry: Entry; busy?: boolean; onSave: (startedAt: string | null, completedAt: string | null) => Promise<void> } = $props();
@@ -51,13 +52,15 @@
   }
   function clearDates() {
     if (locked) return;
+    // Reset the native date controls too. WebKit otherwise retains stale validation after clearing both values.
+    input?.form?.reset();
     input?.focus({ preventScroll: true });
     start = ''; completion = ''; error = '';
   }
   async function save() {
     if (locked || !dirty || invalidOrder) return;
     saving = true; error = '';
-    const focused = document.activeElement as HTMLElement | null;
+    const focused = document.activeElement;
     try {
       const startedAt = timestamp(start, entry.startedAt);
       let completedAt = timestamp(completion, entry.completedAt);
@@ -68,7 +71,7 @@
     } catch (reason) { error = reason instanceof Error ? reason.message : 'Could not save dates. Your draft is kept for retry.'; }
     finally {
       saving = false; await tick();
-      if (input?.isConnected && document.activeElement === document.body && focused) input.focus({ preventScroll: true });
+      restoreActionFocus(focused, input);
     }
   }
 </script>
@@ -95,17 +98,17 @@
   .dates-section { border-top: 1px solid var(--border); }
   .editor-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; min-height: 48px; }
   h3 { margin: 0; font-size: 12px; font-weight: 500; color: var(--secondary); }
-  .editor-toggle { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 7px 0 7px 8px; font-size: 11px; background: transparent; border: 0; color: var(--lavender); }
+  .editor-toggle { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 7px 0 7px 8px; font-size: 12px; background: transparent; border: 0; color: var(--lavender); }
   .draft-label { color: var(--amber); font-size: 10px; }
   form { padding: 4px 0 14px; }
   .date-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; }
   .date-field { display: grid; gap: 8px; align-content: start; min-width: 0; }
   label { color: var(--secondary); font-size: 12px; }
-  input { width: 100%; min-width: 0; min-height: 38px; font-size: 12px; }
+  input { width: 100%; min-width: 0; min-height: 44px; font-size: 13px; }
   .empty-date { color: var(--secondary); font-size: 11px; line-height: 1.5; margin: -2px 0 0; }
   .date-help { font-size: 11px; color: var(--secondary); line-height: 1.6; margin: 10px 0 0; }
   .field-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
-  .field-actions button { min-height: 36px; padding: 7px 11px; font-size: 11px; }
+  .field-actions button { min-height: 44px; padding: 7px 11px; font-size: 12px; }
   .text-button { border: 0; background: transparent; color: var(--secondary); }
   .dates { display: flex; gap: 12px 20px; margin: 0 0 14px; color: var(--secondary); font-size: 11px; flex-wrap: wrap; align-items: center; }
   .dates div { display: flex; gap: 8px; }.dates dd { margin: 0; color: var(--text); }

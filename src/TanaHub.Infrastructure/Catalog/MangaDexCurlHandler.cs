@@ -12,7 +12,8 @@ namespace TanaHub.Infrastructure.Catalog;
 /// Use the system curl transport only for this provider's public manga metadata GETs.
 /// </summary>
 internal sealed class MangaDexCurlHandler(
-    Func<ProcessStartInfo, CancellationToken, Task<MangaDexCurlHandler.ProcessResult>>? runProcess = null)
+    Func<ProcessStartInfo, CancellationToken, Task<MangaDexCurlHandler.ProcessResult>>? runProcess = null,
+    bool allowChapterFeed = false)
     : HttpMessageHandler
 {
     internal const int MaxResponseBytes = 10 * 1024 * 1024;
@@ -71,7 +72,7 @@ internal sealed class MangaDexCurlHandler(
         };
     }
 
-    private static bool IsAllowed(HttpRequestMessage request)
+    private bool IsAllowed(HttpRequestMessage request)
     {
         var uri = request.RequestUri;
         if (request.Method != HttpMethod.Get || request.Content is not null || request.Headers.Authorization is not null ||
@@ -83,7 +84,8 @@ internal sealed class MangaDexCurlHandler(
         var segments = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
         return segments.Length is >= 1 and <= 3 && segments[0] == "manga" &&
                (segments.Length == 1 || Guid.TryParse(segments[1], out _)) &&
-               (segments.Length < 3 || segments[2] == "relation");
+               (segments.Length < 3 || segments[2] == "relation" ||
+                (allowChapterFeed && segments[2] == "feed" && Guid.TryParseExact(segments[1], "D", out _)));
     }
 
     internal static async Task<ProcessResult> RunProcessAsync(ProcessStartInfo start, CancellationToken cancellationToken)
