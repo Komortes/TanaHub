@@ -1,0 +1,76 @@
+"""Use AT-SPI and a private X display, including the GTK file chooser."""
+
+import os
+import subprocess
+import sys
+
+import pyatspi as at
+from gi.repository import GLib
+
+from reader import exercise, wait
+
+
+def xdo(*args):
+    return subprocess.check_output(["xdotool", *args], text=True, timeout=8).strip()
+
+
+class Linux:
+    def __init__(self, process):
+        self.process = process
+        self.desktop = at.Registry.getDesktop(0)
+
+    def ready(self, name):
+        def find():
+            if self.process.poll() is not None:
+                raise RuntimeError(f"TanaHub stopped with {self.process.returncode}")
+            try:
+                return at.findDescendant(self.desktop, lambda node: node.name == name)
+            except GLib.Error:  # WebKit replaces the accessible tree on navigation.
+                return None
+
+        return wait(f"Waiting for {name}", find)
+
+    def click(self, name):
+        print("Activate", name, flush=True)
+        node = self.ready(name)
+        if not node.queryAction().doAction(0):
+            raise RuntimeError(f"Cannot activate {name}")
+
+    def pick(self, path):
+        chooser = self.ready("Open a comic")
+        wait("Loading the GTK file chooser", lambda: chooser.getState().contains(at.STATE_ACTIVE))
+        if path is None:
+            self.click("Cancel")
+        else:
+            def location():
+                return at.findDescendant(chooser, lambda n: n.getState().contains(at.STATE_FOCUSED)
+                                         and n.getState().contains(at.STATE_EDITABLE))
+            if not location():
+                xdo("key", "ctrl+l")
+            field = wait("Waiting for a location field", location)
+            field.queryEditableText().setTextContents(str(path))
+            wait("Entering file path", lambda: field.queryText().getText(0, -1) == str(path))
+            button = self.ready("Open")
+            wait("Validating the selected file", lambda: button.getState().contains(at.STATE_SENSITIVE))
+            self.click("Open")
+        wait("Closing the GTK file chooser", lambda: not at.findDescendant(
+            self.desktop, lambda node: node.name == "Open a comic"))
+
+    def close(self):
+        window = xdo("search", "--onlyvisible", "--name", "^TanaHub$")
+        xdo("windowactivate", "--sync", window, "key", "alt+F4")
+
+    def diagnose(self):
+        print("Visible windows:", xdo("search", "--onlyvisible", "--name", ".", "getwindowname", "%@"))
+        print("Controls:", [node.name[:100] for node in
+                            at.findAllDescendants(self.desktop, lambda n: bool(n.name))][:70])
+
+
+if __name__ == "__main__":
+    os.environ.update(GDK_BACKEND="x11", LIBGL_ALWAYS_SOFTWARE="1", NO_AT_BRIDGE="0")
+    manager = subprocess.Popen(["openbox"])
+    try:
+        exercise(sys.argv[1:], Linux)
+    finally:
+        manager.terminate()
+        manager.wait(timeout=5)

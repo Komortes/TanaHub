@@ -1,0 +1,105 @@
+"""Use the NSIS wizard, Windows UI Automation and the native Open dialog."""
+
+import os
+import subprocess
+import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from pywinauto import Desktop
+
+from reader import exercise, wait
+
+
+native = Desktop(backend="win32")
+accessible = Desktop(backend="uia")
+
+
+def install(installer, target):
+    setup = subprocess.Popen([installer, f"/D={target}"])
+    wizard = native.window(process=setup.pid, class_name="#32770", title_re=".*TanaHub.*")
+    try:
+        wizard.wait("ready", timeout=40)
+        forward = wizard.child_window(class_name="Button", control_id=1)
+        for expected in ["Next", "Install", "Finish"]:
+            def at_step():
+                return (forward.exists(timeout=0.1) and forward.is_enabled()
+                        and expected in forward.window_text().replace("&", ""))
+
+            wait(f"Waiting for {expected} in NSIS", at_step, timeout=90)
+            print("Installer:", forward.window_text(), flush=True)
+            if expected == "Finish":
+                # The test starts the app itself with an isolated data directory.
+                for button in wizard.descendants(class_name="Button"):
+                    if button.is_visible() and "TanaHub" in button.window_text() and button.is_checked():
+                        button.uncheck_by_click()
+            forward.click()
+        if setup.wait(timeout=20) != 0:
+            raise RuntimeError("The installer did not exit successfully")
+    finally:
+        if setup.poll() is None:
+            if wizard.exists(timeout=1):
+                print("Installer controls:", [c.window_text()[:100] for c in wizard.descendants()
+                                              if c.is_visible() and c.window_text()])
+            setup.kill()
+            setup.wait(timeout=10)
+
+
+class Windows:
+    def __init__(self, process):
+        self.window = native.window(process=process.pid, title="TanaHub")
+        self.process = process
+
+    def ready(self, name):
+        def find():
+            if self.process.poll() is not None:
+                raise RuntimeError(f"TanaHub stopped with {self.process.returncode}")
+            if self.window.exists(timeout=0.1):
+                root = accessible.window(handle=self.window.handle)
+                for node in root.descendants(name=name):
+                    if node.element_info.control_type in ("Button", "SplitButton", "ComboBox") and node.is_enabled():
+                        return node
+
+        return wait(f"Waiting for {name}", find)
+
+    def click(self, name):
+        print("Activate", name, flush=True)
+        self.ready(name).invoke()
+
+    def pick(self, path):
+        dialog = native.window(process=self.process.pid, class_name="#32770", title="Open a comic")
+        dialog.wait("ready", timeout=20)
+        if path is not None:
+            field = dialog.child_window(class_name="Edit", found_index=0)
+            field.set_edit_text(str(path))
+            if field.window_text() != str(path):
+                raise RuntimeError("The file name field did not accept the path")
+        dialog.child_window(class_name="Button", control_id=2 if path is None else 1).click()
+        dialog.wait_not("visible", timeout=20)
+
+    def close(self):
+        self.window.close()
+
+    def diagnose(self):
+        print("Windows:", [w.window_text() for w in native.windows(process=self.process.pid)])
+        if self.window.exists(timeout=1):
+            root = accessible.window(handle=self.window.handle)
+            print("Controls:", [(c.element_info.control_type, c.window_text()[:80])
+                                for c in root.descendants() if c.window_text()][:70])
+
+
+if __name__ == "__main__":
+    if os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted":
+        raise RuntimeError("Only install on a fresh hosted runner")
+    os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = "--force-renderer-accessibility"
+    with TemporaryDirectory(dir=os.environ["RUNNER_TEMP"]) as folder:
+        target = Path(folder) / "TanaHub"
+        install(Path(sys.argv[1]).resolve(), target)
+        client = target / "tanahub-client.exe"
+        core = target / "TanaHub.Bridge.exe"
+        if not (client.is_file() and core.is_file()):
+            raise RuntimeError("NSIS did not install the application and its core")
+        exercise([client], Windows)
+        subprocess.run([target / "uninstall.exe", "/S"], check=True, timeout=40)
+        wait("Uninstalling TanaHub", lambda: not client.exists() and not core.exists())
+        print("Windows uninstaller removed both executables.")
