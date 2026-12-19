@@ -11,6 +11,11 @@ on:
         description: Optional previous version to upgrade to the current Preview
         type: string
         required: false
+      windows_profile:
+        description: Windows profile to use when testing an upgrade
+        type: choice
+        options: [standard, custom]
+        default: standard
 
 permissions:
   contents: read
@@ -106,4 +111,5 @@ jobs:
         if: runner.os == 'Windows'
         env:
           PYTHONUTF8: '1'
+          WINDOWS_PROFILE: ${{ inputs.windows_profile }}
         run: python -B -u scripts/installer-smoke/windows.py artifacts/installer-smoke/win-x64.exe
