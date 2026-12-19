@@ -3,13 +3,14 @@
 import csv
 import json
 import os
+import shutil
 import sqlite3
 import subprocess
 import time
 import zipfile
 from contextlib import closing, contextmanager, suppress
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from tempfile import mkdtemp
 from xml.etree import ElementTree
 
 
@@ -22,6 +23,24 @@ def wait(description, check, timeout=25):
         if time.monotonic() >= deadline:
             raise TimeoutError(description)
         time.sleep(0.15)
+
+
+@contextmanager
+def workspace(**options):
+    folder = Path(mkdtemp(prefix="tanahub-smoke-", **options)).resolve()
+    try:
+        yield folder
+    finally:
+        # WebView2 can briefly hold cache files after the client exits.
+        deadline = time.monotonic() + 15
+        while True:
+            try:
+                shutil.rmtree(folder)
+                break
+            except OSError as error:
+                if getattr(error, "winerror", None) not in (5, 32, 145) or time.monotonic() >= deadline:
+                    raise
+                time.sleep(0.2)
 
 
 def query(path, sql):
@@ -118,8 +137,7 @@ def check_exchange(app, folder):
 
 
 def exercise(command, desktop):
-    with TemporaryDirectory(prefix="tanahub-smoke-") as tmp:
-        folder = Path(tmp).resolve()
+    with workspace() as folder:
         profile = folder / "profile"
         broken = folder / "broken.cbz"
         broken.write_bytes(b"Not a ZIP file")

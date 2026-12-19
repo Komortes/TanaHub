@@ -4,12 +4,11 @@ import os
 import subprocess
 import sys
 from pathlib import Path
-from tempfile import TemporaryDirectory
 
 from pywinauto import Desktop
 from pywinauto.uia_defines import NoPatternInterfaceError
 
-from reader import exercise, wait
+from reader import exercise, wait, workspace
 
 
 native = Desktop(backend="win32")
@@ -125,8 +124,8 @@ if __name__ == "__main__":
     if os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted":
         raise RuntimeError("Only install on a fresh hosted runner")
     os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = "--force-renderer-accessibility"
-    with TemporaryDirectory(dir=os.environ["RUNNER_TEMP"]) as folder:
-        target = Path(folder) / "TanaHub"
+    with workspace(dir=os.environ["RUNNER_TEMP"]) as folder:
+        target = folder / "TanaHub"
         install(Path(sys.argv[1]).resolve(), target)
         client = target / "tanahub-client.exe"
         core = target / "TanaHub.Bridge.exe"
