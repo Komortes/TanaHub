@@ -3,11 +3,12 @@
 import os
 import subprocess
 import sys
+from pathlib import Path
 
 import pyatspi as at
 from gi.repository import GLib
 
-from reader import exercise, wait
+from reader import after_upgrade, before_upgrade, exercise, in_app_upgrade, wait
 
 
 def xdo(*args):
@@ -21,7 +22,7 @@ class Linux:
 
     def ready(self, name):
         def find():
-            if self.process.poll() is not None:
+            if self.process and self.process.poll() is not None:
                 raise RuntimeError(f"TanaHub stopped with {self.process.returncode}")
             try:
                 return at.findDescendant(self.desktop, lambda node: node.name == name
@@ -84,7 +85,14 @@ if __name__ == "__main__":
     os.environ.update(GDK_BACKEND="x11", LIBGL_ALWAYS_SOFTWARE="1", NO_AT_BRIDGE="0")
     manager = subprocess.Popen(["openbox"])
     try:
-        exercise(sys.argv[1:], Linux)
+        if sys.argv[2:3] == ["--before-apt"]:
+            before_upgrade([sys.argv[1]], Linux, Path(sys.argv[3]), in_app=False)
+        elif sys.argv[2:3] == ["--after-apt"]:
+            after_upgrade([sys.argv[1]], Linux, Path(sys.argv[3]))
+        elif sys.argv[2:] == ["--upgrade"]:
+            in_app_upgrade([sys.argv[1]], Linux)
+        else:
+            exercise(sys.argv[1:], Linux)
     finally:
         manager.terminate()
         manager.wait(timeout=5)

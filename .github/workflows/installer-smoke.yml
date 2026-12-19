@@ -7,6 +7,10 @@ on:
         description: Published version (defaults to the checked-out client version)
         type: string
         required: false
+      upgrade_from:
+        description: Optional previous version to upgrade to the current Preview
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -16,6 +20,8 @@ jobs:
     name: Install and read (${{ matrix.package }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 12
+    env:
+      UPGRADE_FROM: ${{ inputs.upgrade_from }}
     strategy:
       fail-fast: false
       matrix:
@@ -45,12 +51,23 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends xvfb xauth xdotool dbus-x11 openbox python3-pyatspi at-spi2-core
           package="$PWD/artifacts/installer-smoke/${{ matrix.package }}"
+          previous="$PWD/artifacts/installer-smoke/previous/${{ matrix.package }}"
           check_desktop() {
             dbus-run-session -- xvfb-run -a -s '-screen 0 1440x1000x24 -nolisten tcp' \
               /usr/bin/python3 -B -u scripts/installer-smoke/linux.py "$@"
           }
           if [[ "$package" == *.deb ]]; then
+            if [[ -n "$UPGRADE_FROM" ]]; then
+              profile=$(mktemp -d)
+              sudo apt-get install -y --no-install-recommends "$previous"
+              test "$(dpkg-query -W -f='${Version}' tana-hub)" = "$UPGRADE_FROM"
+              check_desktop /usr/bin/tanahub-client --before-apt "$profile"
+            fi
             sudo apt-get install -y --no-install-recommends "$package"
+            test "$(dpkg-query -W -f='${Version}' tana-hub)" = "$TARGET_VERSION"
+            if [[ -n "$UPGRADE_FROM" ]]; then
+              check_desktop /usr/bin/tanahub-client --after-apt "$profile"
+            fi
             check_desktop /usr/bin/tanahub-client
             sudo apt-get purge -y tana-hub
             test ! -e /usr/bin/tanahub-client
@@ -62,8 +79,16 @@ jobs:
             check_desktop "$package" --appimage-extract-and-run
             if [[ -r /dev/fuse && -w /dev/fuse ]]; then
               sudo apt-get install -y --no-install-recommends libfuse2
+              if [[ -n "$UPGRADE_FROM" ]]; then
+                check_desktop "$previous" --upgrade
+                cmp "$previous" "$package"
+                echo "Updated AppImage matches the published $TARGET_VERSION package"
+              fi
               echo 'Checking FUSE launch'
               check_desktop "$package"
+            elif [[ -n "$UPGRADE_FROM" ]]; then
+              echo '::error::AppImage upgrades require FUSE on this runner'
+              exit 1
             else
               echo '::notice::No /dev/fuse on this runner. Only extract-and-run was exercised.'
             fi

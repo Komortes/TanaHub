@@ -37,6 +37,20 @@ Windows installation removes both the client and the bundled core.
 All comic pages come from repository icons. No personal library, accounts
 or reading servers are involved.
 
+The optional upgrade scenario imports a manga in the previous version and
+records every field of its library row. After the upgrade, the new client
+must export the same title, progress and score. The complete row and
+SQLite integrity check must also match. On Windows and AppImage the test
+uses the window that the updater reopens automatically. It checks the
+Windows executable version, compares the updated AppImage byte for byte
+with the signed download and checks the installed DEB version through
+`dpkg-query`.
+
+The Windows upgrade uses the standard profile on a disposable hosted
+runner and stops if that directory already exists. The installer can
+restart without a [custom profile override](updating.md#custom-windows-profiles).
+Use a disposable Windows account or VM for this particular check.
+
 ## Core Flows
 
 ### Discover and Library

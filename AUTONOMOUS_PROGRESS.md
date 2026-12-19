@@ -18,6 +18,16 @@ signatures verified against the client update key.
   after a restart and file rename. Native dialogs handled cancellation,
   malformed CBZ recovery, MAL XML import and CSV/XML export. Both databases
   passed SQLite integrity checks.
+- [Upgraded 0.1.4 to 0.1.5](https://github.com/Komortes/TanaHub/actions/runs/50495493801)
+  through the public Preview channel on Windows and AppImage, and through
+  APT for the DEB. All 13 fields of a synthetic manga entry survived each
+  upgrade. Verified the reopened client's exports and the installed versions.
+  The updated AppImage matched the verified release file byte for byte.
+- A [separate Windows check](https://github.com/Komortes/TanaHub/actions/runs/50495388498)
+  confirmed a library in a process-specific data directory was intact after
+  updating. The automatic restart can open a different profile. Reopening
+  with the [original directory](docs/updating.md#custom-windows-profiles)
+  restored access to the saved entry.
 - These were automated checks with temporary profiles. Windows 10 and 11,
   SmartScreen, setup without WebView2 and other Linux distributions remain
   outside the tested environments.

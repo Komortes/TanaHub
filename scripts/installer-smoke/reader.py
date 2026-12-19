@@ -80,26 +80,35 @@ def saved(profile, page, zoom=125, spread=True):
 
 
 @contextmanager
-def launch(command, desktop, folder):
-    env = dict(os.environ, TANAHUB_DATA_DIRECTORY=str(folder / "profile"),
-               WEBVIEW2_USER_DATA_FOLDER=str(folder / "webview"),
+def launch(command, desktop, folder, *, first_control="Open CBZ", restarting=False, use_default=False):
+    env = dict(os.environ, WEBVIEW2_USER_DATA_FOLDER=str(folder / "webview"),
                XDG_DATA_HOME=str(folder / "data"), XDG_CACHE_HOME=str(folder / "cache"),
                XDG_CONFIG_HOME=str(folder / "config"))
-    process = subprocess.Popen(command, env=env)
+    if use_default:
+        env.pop("TANAHUB_DATA_DIRECTORY", None)
+    else:
+        env["TANAHUB_DATA_DIRECTORY"] = str(folder / "profile")
+    # After an in-app update, attach to the window opened by the installer.
+    process = subprocess.Popen(command, env=env) if command else None
     app = desktop(process)
     try:
-        app.ready("Open CBZ")
+        app.ready(first_control)
         yield app
-        app.close()
-        code = process.wait(timeout=20)
-        if code != 0:
-            raise RuntimeError(f"TanaHub exited with {code}")
+        if not restarting:
+            app.close()
+        if process:
+            code = process.wait(timeout=90 if restarting else 20)
+            if code != 0:
+                raise RuntimeError(f"TanaHub exited with {code}")
     except Exception:
         with suppress(Exception):  # Keep the original error if the window already closed.
             app.diagnose()
+        if not process:
+            with suppress(Exception):
+                app.close()
         raise
     finally:
-        if process.poll() is None:
+        if process and process.poll() is None:
             with suppress(Exception):
                 app.close()
                 process.wait(timeout=10)
@@ -108,7 +117,7 @@ def launch(command, desktop, folder):
                 process.wait(timeout=10)
 
 
-def check_exchange(app, folder):
+def import_library(app, folder, database):
     source = folder / "Список 01.xml"
     source.write_text(
         "<myanimelist><manga><manga_mangadb_id>990015</manga_mangadb_id>"
@@ -119,9 +128,11 @@ def check_exchange(app, folder):
     app.click("Import MAL XML")
     app.pick(source, "import")
     app.click("Import 1 title")
-    wait("Importing the library", lambda: query(folder / "profile/library.db",
-         "SELECT COUNT(*) FROM LibraryEntries") == [(1,)])
+    wait("Importing the library", lambda: query(database, "SELECT COUNT(*) FROM LibraryEntries") == [(1,)])
+    app.ready("Export CSV")
 
+
+def check_exports(app, folder):
     app.click("Export CSV")
     app.pick(None, "export")
     for label, ext in [("Export CSV", "csv"), ("Export MAL XML", "xml")]:
@@ -137,6 +148,38 @@ def check_exchange(app, folder):
         if row[column] != value or manga is None or manga.findtext(tag) != value:
             raise RuntimeError(f"Incorrect {column} after native import and export")
     print("Passed MAL import, export cancellation and CSV/XML content checks.")
+
+
+def before_upgrade(command, desktop, folder, *, in_app, default_profile=None):
+    database = (default_profile or folder / "profile") / "library.db"
+    with launch(command, desktop, folder, first_control="Settings", restarting=in_app,
+                use_default=default_profile is not None) as app:
+        import_library(app, folder, database)
+        entries = query(database, "SELECT * FROM LibraryEntries")
+        (folder / "before.json").write_text(json.dumps(entries), encoding="utf-8")
+        if in_app:
+            app.click("Home")
+            app.click("Download update")
+            app.click("Install and restart")
+
+
+def after_upgrade(command, desktop, folder, default_profile=None):
+    with launch(command, desktop, folder, use_default=default_profile is not None) as app:
+        app.click("Settings")
+        check_exports(app, folder)
+    database = (default_profile or folder / "profile") / "library.db"
+    entries = query(database, "SELECT * FROM LibraryEntries")
+    if json.dumps(entries) != (folder / "before.json").read_text(encoding="utf-8"):
+        raise RuntimeError("The library changed during the upgrade")
+    if query(database, "PRAGMA integrity_check") != [("ok",)]:
+        raise RuntimeError("Library integrity check failed after the upgrade")
+    print("Upgrade preserved the entire library row, CSV and MAL XML values and database integrity.")
+
+
+def in_app_upgrade(command, desktop, default_profile=None):
+    with workspace() as folder:
+        before_upgrade(command, desktop, folder, in_app=True, default_profile=default_profile)
+        after_upgrade(None, desktop, folder, default_profile)
 
 
 def exercise(command, desktop):
@@ -193,7 +236,8 @@ def exercise(command, desktop):
             app.ready("Open CBZ")
             if query(profile / "library.db", "SELECT COUNT(*) FROM LibraryEntries") != [(0,)]:
                 raise RuntimeError("Opening a comic changed the library")
-            check_exchange(app, folder)
+            import_library(app, folder, profile / "library.db")
+            check_exports(app, folder)
 
         for name in ["library.db", "reader.db"]:
             if query(profile / name, "PRAGMA integrity_check") != [("ok",)]:
