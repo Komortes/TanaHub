@@ -9,7 +9,7 @@ import win32api
 from pywinauto import Desktop
 from pywinauto.uia_defines import NoPatternInterfaceError
 
-from reader import exercise, in_app_upgrade, wait, workspace
+from reader import after_upgrade, before_upgrade, exercise, launch, query, wait, workspace
 
 
 native = Desktop(backend="win32")
@@ -152,7 +152,18 @@ if __name__ == "__main__":
             raise RuntimeError("NSIS did not install the application and its core")
         if previous:
             check_version(client, previous)
-            in_app_upgrade([client], Windows)
+            default_db = Path(os.environ["APPDATA"]) / "TanaHub" / "library.db"
+            if default_db.exists():
+                raise RuntimeError("The test machine already has a library")
+            with workspace() as isolated:
+                before_upgrade([client], Windows, isolated, in_app=True)
+                with launch(None, Windows, isolated) as app:
+                    check_version(client, os.environ["TARGET_VERSION"])
+                    for location, db in [("explicit", isolated / "profile/library.db"), ("default", default_db)]:
+                        print("Rows after automatic restart", location,
+                              query(db, "SELECT COUNT(*) FROM LibraryEntries") if db.exists() else "absent")
+                print("Reopening the updated installation with the same explicit profile")
+                after_upgrade([client], Windows, isolated)
             check_version(client, os.environ["TARGET_VERSION"])
         exercise([client], Windows)
         subprocess.run([target / "uninstall.exe", "/S"], check=True, timeout=40)

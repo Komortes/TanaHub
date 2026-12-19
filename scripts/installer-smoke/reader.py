@@ -100,6 +100,9 @@ def launch(command, desktop, folder, *, first_control="Open CBZ", restarting=Fal
     except Exception:
         with suppress(Exception):  # Keep the original error if the window already closed.
             app.diagnose()
+        if not process:
+            with suppress(Exception):
+                app.close()
         raise
     finally:
         if process and process.poll() is None:
