@@ -96,13 +96,19 @@ class Windows:
         else:
             title = "Export your library" if mode == "export" else "Open a comic"
             dialog = native.window(process=self.process.pid, class_name="#32770", title=title)
-        dialog.wait("ready", timeout=20)
-        if path is not None:
-            field = dialog.child_window(class_name="Edit", found_index=0)
+        dialog.wait("ready active", timeout=20)
+        # A visible shell window can still be populating the filename controls.
+        field = dialog.child_window(class_name="Edit", found_index=0)
+        field.wait("ready", timeout=15)
+        if path is None:
+            dialog.type_keys("{ESC}")
+        else:
             field.set_edit_text(str(path))
             if field.window_text() != str(path):
                 raise RuntimeError("The file name field did not accept the path")
-        dialog.child_window(class_name="Button", control_id=2 if path is None else 1).click()
+            confirm = dialog.child_window(class_name="Button", control_id=1)
+            confirm.wait("ready", timeout=10)
+            confirm.click_input()
         dialog.wait_not("visible", timeout=20)
 
     def close(self):
