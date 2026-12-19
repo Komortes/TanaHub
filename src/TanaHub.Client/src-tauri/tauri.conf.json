@@ -31,6 +31,7 @@
     "targets": "all",
     "category": "Entertainment",
     "shortDescription": "Your anime and manga library",
+    "windows": { "nsis": { "installerHooks": "windows/installer-hooks.nsh" } },
     "macOS": {
       "minimumSystemVersion": "15.0",
       "signingIdentity": "-",

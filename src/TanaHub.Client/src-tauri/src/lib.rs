@@ -15,6 +15,8 @@ use tauri::Manager;
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 mod artwork;
+#[cfg(any(windows, test))]
+mod update_profile;
 
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(45);
 const MAX_RESPONSE_BYTES: u64 = 8 * 1024 * 1024;
@@ -386,6 +388,13 @@ fn open_external(app: tauri::AppHandle, url: String) -> Result<(), String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    #[cfg(windows)]
+    if let Some(directory) = update_profile::restart_directory(std::env::args_os().skip(1)) {
+        // Set this before Tauri starts threads, builds the artwork cache or
+        // launches any of the library, authentication and reader processes.
+        std::env::set_var("TANAHUB_DATA_DIRECTORY", directory);
+    }
+
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
