@@ -37,7 +37,7 @@ jobs:
       - name: Check the updater restart
         run: |
           $setup = (Get-ChildItem 'src/TanaHub.Client/src-tauri/target/release/bundle/nsis/*.exe' | Select-Object -First 1).FullName
-          python -B -u scripts/installer-smoke/probe.py $setup
+          python -X utf8 -B -u scripts/installer-smoke/probe.py $setup
   desktop:
     if: inputs.scope != 'profile'
     runs-on: windows-latest
