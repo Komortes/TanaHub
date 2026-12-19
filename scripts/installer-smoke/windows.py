@@ -5,10 +5,11 @@ import subprocess
 import sys
 from pathlib import Path
 
+import win32api
 from pywinauto import Desktop
 from pywinauto.uia_defines import NoPatternInterfaceError
 
-from reader import exercise, wait, workspace
+from reader import exercise, in_app_upgrade, wait, workspace
 
 
 native = Desktop(backend="win32")
@@ -60,12 +61,12 @@ def install(installer, target):
 
 class Windows:
     def __init__(self, process):
-        self.window = native.window(process=process.pid, title="TanaHub")
+        self.window = native.window(title="TanaHub", **({"process": process.pid} if process else {}))
         self.process = process
 
     def ready(self, name, types=("Button", "SplitButton", "ComboBox")):
         def find():
-            if self.process.poll() is not None:
+            if self.process and self.process.poll() is not None:
                 raise RuntimeError(f"TanaHub stopped with {self.process.returncode}")
             if self.window.exists(timeout=0.1):
                 root = accessible.window(handle=self.window.handle)
@@ -96,7 +97,7 @@ class Windows:
 
     def pick(self, path, mode="comic"):
         title = {"comic": "Open a comic", "import": "Open", "export": "Export your library"}[mode]
-        dialog = native.window(process=self.process.pid, title=title)
+        dialog = native.window(process=self.window.process_id(), title=title)
         dialog.wait("ready", timeout=20)
         # WebView2 can keep the owner active while the HTML picker opens.
         # Wait until the actual filename control accepts input.
@@ -116,14 +117,24 @@ class Windows:
 
     def close(self):
         self.window.close()
+        self.window.wait_not("visible", timeout=15)
 
     def diagnose(self):
         print("Windows:", [(w.class_name(), w.window_text()) for w in
-                           native.windows(process=self.process.pid) if w.window_text()])
+                           native.windows() if "TanaHub" in w.window_text()])
         if self.window.exists(timeout=1):
             root = accessible.window(handle=self.window.handle)
             print("Controls:", [(c.element_info.control_type, c.window_text()[:80])
                                 for c in root.descendants() if c.window_text()][:70])
+
+
+def check_version(client, expected):
+    info = win32api.GetFileVersionInfo(str(client), "\\")
+    ms, ls = info["FileVersionMS"], info["FileVersionLS"]
+    actual = f"{ms >> 16}.{ms & 65535}.{ls >> 16}"
+    if actual != expected:
+        raise RuntimeError(f"Expected client {expected}, found {actual}")
+    print("Installed Windows client version:", actual)
 
 
 if __name__ == "__main__":
@@ -132,11 +143,17 @@ if __name__ == "__main__":
     os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = "--force-renderer-accessibility"
     with workspace(dir=os.environ["RUNNER_TEMP"]) as folder:
         target = folder / "TanaHub"
-        install(Path(sys.argv[1]).resolve(), target)
+        package = Path(sys.argv[1]).resolve()
+        previous = os.environ.get("UPGRADE_FROM")
+        install(package.parent / "previous" / package.name if previous else package, target)
         client = target / "tanahub-client.exe"
         core = target / "TanaHub.Bridge.exe"
         if not (client.is_file() and core.is_file()):
             raise RuntimeError("NSIS did not install the application and its core")
+        if previous:
+            check_version(client, previous)
+            in_app_upgrade([client], Windows)
+            check_version(client, os.environ["TARGET_VERSION"])
         exercise([client], Windows)
         subprocess.run([target / "uninstall.exe", "/S"], check=True, timeout=40)
         wait("Uninstalling TanaHub", lambda: not client.exists() and not core.exists())
