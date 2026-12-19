@@ -37,6 +37,13 @@ class Linux:
         if not node.queryAction().doAction(0):
             raise RuntimeError(f"Cannot activate {name}")
 
+    def page_x(self, number):
+        image = self.ready(f"Page {number}")
+        x, _, width, height = image.queryComponent().getExtents(at.DESKTOP_COORDS)
+        if image.getRole() != at.ROLE_IMAGE or min(width, height) <= 0:
+            raise RuntimeError(f"Missing image on page {number}")
+        return x
+
     def pick(self, path, mode="comic"):
         title = {"comic": "Open a comic", "import": "Select File", "export": "Export your library"}[mode]
         chooser = self.ready(title)

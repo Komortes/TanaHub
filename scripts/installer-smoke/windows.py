@@ -63,7 +63,7 @@ class Windows:
         self.window = native.window(process=process.pid, title="TanaHub")
         self.process = process
 
-    def ready(self, name):
+    def ready(self, name, types=("Button", "SplitButton", "ComboBox")):
         def find():
             if self.process.poll() is not None:
                 raise RuntimeError(f"TanaHub stopped with {self.process.returncode}")
@@ -74,7 +74,7 @@ class Windows:
                     return next((node for node in root.descendants(control_type="Button")
                                  if node.window_text().split(":", 1)[0] == name and node.is_enabled()), None)
                 for node in root.descendants(title=name):
-                    if node.element_info.control_type in ("Button", "SplitButton", "ComboBox") and node.is_enabled():
+                    if node.element_info.control_type in types and node.is_enabled():
                         return node
 
         return wait(f"Waiting for {name}", find)
@@ -87,6 +87,12 @@ class Windows:
         except NoPatternInterfaceError:
             # WebView2 exposes buttons that open dialogs as popup controls.
             node.click_input()
+
+    def page_x(self, number):
+        bounds = self.ready(f"Page {number}", ("Image",)).rectangle()
+        if min(bounds.width(), bounds.height()) <= 0:
+            raise RuntimeError(f"Missing image on page {number}")
+        return bounds.left
 
     def pick(self, path, mode="comic"):
         title = {"comic": "Open a comic", "import": "Open", "export": "Export your library"}[mode]

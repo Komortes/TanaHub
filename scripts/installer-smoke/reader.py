@@ -31,15 +31,18 @@ def workspace(**options):
     try:
         yield folder
     finally:
-        # WebView2 can briefly hold cache files after the client exits.
+        # WebView2 can briefly hold, rename or delete files after the client
+        # exits. Python 3.12 also reports entries removed during rmtree.
         deadline = time.monotonic() + 15
         while True:
             try:
                 shutil.rmtree(folder)
                 break
             except OSError as error:
-                if getattr(error, "winerror", None) not in (5, 32, 145) or time.monotonic() >= deadline:
+                if getattr(error, "winerror", None) not in (2, 3, 5, 32, 145) or time.monotonic() >= deadline:
                     raise
+                if isinstance(error, FileNotFoundError) and not folder.exists():
+                    break
                 time.sleep(0.2)
 
 
@@ -176,6 +179,11 @@ def exercise(command, desktop):
             app.click("Open CBZ")
             app.pick(renamed)
             app.ready("125%, reset zoom")
+            # Inspect the two decoded images, including their on-screen order.
+            right, left = app.page_x(4), app.page_x(5)
+            if right <= left:
+                raise RuntimeError(f"Expected page 4 ({right}) to the right of page 5 ({left})")
+            print("Restored right-to-left spread, page 4 and 5 x positions:", right, left)
             # A previously written SQLite row alone cannot prove the UI restored the spread.
             app.click("Next page")
             saved(profile, 6)
