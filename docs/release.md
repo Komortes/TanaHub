@@ -83,6 +83,14 @@ exercises `--appimage-extract-and-run` and also tests the normal launch when
 the runner has access to `/dev/fuse`. A failed check on a
 published release needs investigation even if the build and core tests passed.
 
+To test an upgrade, enter an older release in **upgrade_from**, for example
+`0.1.4` when testing `0.1.5`. The target must match the public Preview
+channel because the previous client downloads its own update. The job
+verifies both releases before installation. Windows and AppImage use
+**Download update** and **Install and restart**. The AppImage upgrade
+requires FUSE and a writable file. The DEB job upgrades through APT.
+Leave **upgrade_from** empty for a clean installation check.
+
 ## Signed in-app updates
 
 See [updating TanaHub](updating.md) for the signing key, optional Actions secret, local signing, version-bound signatures and publication of the preview/stable feeds. Installer-only builds stay drafts until the complete signed metadata is verified and uploaded. Existing 0.1.0/0.1.1 installers need a one-time upgrade to acquire the updater.

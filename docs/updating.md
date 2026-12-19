@@ -25,9 +25,18 @@ Retry the update check or use the installers on GitHub. If installation fails,
 TanaHub restores access to its core and keeps the update available for retry.
 If only restarting fails after installation, quit and reopen the application.
 
-Update signatures are separate from OS signing: these previews remain ad-hoc
-signed/not notarized on macOS and unsigned on Windows. Back up your app-data folder
-with TanaHub closed before trying a preview.
+Update signatures are separate from OS signing. These previews remain ad-hoc
+signed without notarization on macOS and unsigned on Windows. Back up your
+app-data folder with TanaHub closed before trying a preview.
+
+## Custom Windows profiles
+
+If you set `TANAHUB_DATA_DIRECTORY` in a terminal just for that launch,
+the window reopened by the Windows installer can show a different library.
+If the library looks empty, close that window before making changes.
+Start TanaHub again from the original terminal with the same absolute
+directory. This restored the original library in the 0.1.4 to 0.1.5
+upgrade test. Keep both folders intact.
 
 ## Startup notifications
 
