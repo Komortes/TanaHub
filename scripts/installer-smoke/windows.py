@@ -68,7 +68,7 @@ class Windows:
                 raise RuntimeError(f"TanaHub stopped with {self.process.returncode}")
             if self.window.exists(timeout=0.1):
                 root = accessible.window(handle=self.window.handle)
-                for node in root.descendants(name=name):
+                for node in root.descendants(title=name):
                     if node.element_info.control_type in ("Button", "SplitButton", "ComboBox") and node.is_enabled():
                         return node
 

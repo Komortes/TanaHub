@@ -55,7 +55,7 @@ jobs:
             command=(/usr/bin/tanahub-client)
           else
             # The AppImage uses the host's graphics stack. Hosted runners have no desktop.
-            sudo apt-get install -y --no-install-recommends libegl1 libegl-mesa0 libgl1 libgl1-mesa-dri
+            sudo apt-get install -y --no-install-recommends libegl1 libegl-mesa0 libgles2 libgl1 libgl1-mesa-dri
             command=("$package" --appimage-extract-and-run)
           fi
           dbus-run-session -- xvfb-run -a -s '-screen 0 1440x1000x24 -nolisten tcp' \
