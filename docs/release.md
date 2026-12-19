@@ -91,6 +91,12 @@ verifies both releases before installation. Windows and AppImage use
 requires FUSE and a writable file. The DEB job upgrades through APT.
 Leave **upgrade_from** empty for a clean installation check.
 
+For Windows upgrades, run **windows_profile** with both **standard** and
+**custom**. The custom check verifies the [profile used after automatic
+restart](smoke-test.md#published-packages) and the next ordinary launch.
+Use **standard** when testing the published 0.1.5 installer, which predates
+the custom profile fix.
+
 ## Signed in-app updates
 
 See [updating TanaHub](updating.md) for the signing key, optional Actions secret, local signing, version-bound signatures and publication of the preview/stable feeds. Installer-only builds stay drafts until the complete signed metadata is verified and uploaded. Existing 0.1.0/0.1.1 installers need a one-time upgrade to acquire the updater.

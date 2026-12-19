@@ -2,6 +2,12 @@
 
 Changes are recorded here for each release.
 
+## Unreleased
+
+### Fixed
+
+- On Windows, an in-app update now reopens the [custom profile](docs/updating.md#custom-windows-profiles) selected with `TANAHUB_DATA_DIRECTORY`. Launching from a normal shortcut later still opens the usual library.
+
 ## [0.1.5 preview](https://github.com/Komortes/TanaHub/releases/tag/v0.1.5) — 2026-12-13
 
 ### Added

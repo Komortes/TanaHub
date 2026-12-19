@@ -46,10 +46,12 @@ Windows executable version, compares the updated AppImage byte for byte
 with the signed download and checks the installed DEB version through
 `dpkg-query`.
 
-The Windows upgrade uses the standard profile on a disposable hosted
-runner and stops if that directory already exists. The installer can
-restart without a [custom profile override](updating.md#custom-windows-profiles).
-Use a disposable Windows account or VM for this particular check.
+Windows upgrade tests run on a disposable hosted runner and stop if a
+standard profile already exists. The **standard** mode tests that profile.
+The **custom** mode uses a [separate directory](updating.md#custom-windows-profiles)
+with Cyrillic letters, spaces and an ampersand. The automatically reopened
+window must export the original entry without touching the standard library.
+A separate launch without the override must then show an empty library.
 
 ## Core Flows
 

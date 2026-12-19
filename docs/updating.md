@@ -31,12 +31,17 @@ app-data folder with TanaHub closed before trying a preview.
 
 ## Custom Windows profiles
 
-If you set `TANAHUB_DATA_DIRECTORY` in a terminal just for that launch,
-the window reopened by the Windows installer can show a different library.
-If the library looks empty, close that window before making changes.
-Start TanaHub again from the original terminal with the same absolute
-directory. This restored the original library in the 0.1.4 to 0.1.5
-upgrade test. Keep both folders intact.
+With the upcoming Windows installer, **Install and restart** keeps the
+absolute `TANAHUB_DATA_DIRECTORY` used for that session. The installer
+passes the directory as a local restart argument. It does not change your
+shortcuts or Windows environment settings. To keep using that profile on
+later launches, start TanaHub with the same environment variable.
+
+The published 0.1.5 installer can reopen the standard library instead. If
+the library looks empty after an update, close that window before making
+changes. Start TanaHub again from the original terminal with the same
+absolute directory. Keep both folders intact. Use the same procedure if
+the installer asks you to reopen TanaHub because the path is too long.
 
 ## Startup notifications
 
