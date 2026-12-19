@@ -18,6 +18,25 @@ TanaHub stores local files in the OS application-data directory under `TanaHub/`
 
 Close TanaHub before backing up the full profile. Keep the database, settings and key together. Use a separate profile for clean smoke checks rather than moving or deleting the normal one.
 
+## Published packages
+
+The [installer checks](release.md#check-published-installers) exercise the
+published binaries on disposable desktops. The scenario cancels the native
+file picker, recovers from an invalid archive and opens a seven-page CBZ
+with spaces and Cyrillic characters in its name. It changes direction,
+layout and zoom, turns two spreads and hides and restores the controls.
+
+After closing the app, the test renames the comic, relaunches TanaHub and
+selects the same bytes. At 125% zoom, page 4 must appear to the right of
+page 5. Turning forward must reach pages 6–7 and turning back must restore
+pages 4–5. The tracked library must still be empty. The test then imports
+one synthetic manga, cancels a save and exports CSV and MAL XML. It checks
+the title, score and chapter count in both files and runs SQLite integrity
+checks on both databases. It also checks that removing the DEB and the
+Windows installation removes both the client and the bundled core.
+All comic pages come from repository icons. No personal library, accounts
+or reading servers are involved.
+
 ## Core Flows
 
 ### Discover and Library

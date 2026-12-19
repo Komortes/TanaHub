@@ -24,8 +24,9 @@ npm run desktop:build
 The preparation step publishes a self-contained, single-file .NET core alongside
 the Tauri executable. End users do not need the .NET SDK or runtime installed.
 The preview packages target Apple Silicon macOS 15+, Windows x64 and Linux x64.
-Windows/Linux interactive platform verification is still pending. Cross
-compilation is intentionally rejected by the preparation script.
+The [published package checks](smoke-test.md#published-packages) exercise
+the Windows and Linux desktops. The preparation script requires a native host
+for each target.
 
 On `osx-arm64` only, the [bridge runtime configuration](../src/TanaHub.Bridge/TanaHub.Bridge.csproj)
 selects the [built-in runtime service resolver](https://github.com/dotnet/runtime/blob/v10.0.10/src/libraries/Microsoft.Extensions.DependencyInjection/src/ServiceProvider.cs)
@@ -152,9 +153,11 @@ XML exchange and protocol boundaries in isolated profiles. Live catalog tests us
 AniList metadata, covers, characters and relations. OAuth and recognition provider
 flows are verified through the existing services with controlled test doubles;
 complete live authorization and image recognition require the user's own action.
-Native file dialogs require a desktop host. Windows and Linux packages have
-automated native builds/core checks and still need interactive platform verification. Avalonia is retained until that is
-complete; no production data conversion or deletion is performed.
+The packaged desktop checks use Windows UI Automation and Linux AT-SPI
+to interact with the reader and real file dialogs. Coverage is limited to
+the [tested environments](release.md#signing-and-validation-limits).
+Avalonia remains available throughout the migration. Both clients retain
+existing production data.
 
 ## Boundaries
 
@@ -217,9 +220,8 @@ should additionally be launched to verify native IPC and child cleanup.
 The October autonomous pass validated the local macOS `.app` in an isolated
 profile, including live title metadata, native IPC, keyboard date editing,
 persistence after quit/restart and sidecar cleanup. It uses a local ad-hoc
-signature. Windows/Linux, live OAuth, image uploads and native file dialogs still
-require their own platform/user validation. See `AUTONOMOUS_PROGRESS.md` for the
-exact iteration results and commands. `TANAHUB_TEST_BRIDGE_BINARY` can point
+signature. See the [validation log](../AUTONOMOUS_PROGRESS.md) for subsequent
+desktop checks and commands. `TANAHUB_TEST_BRIDGE_BINARY` can point
 `test:core` at an independently published sidecar when checking an offline build.
 
 ## Visual reference
