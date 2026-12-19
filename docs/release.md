@@ -108,11 +108,13 @@ macOS uses an ad-hoc signature by default and is not notarized. Windows installe
 Linux AppImage downloads need `chmod +x` before launch. Windows NSIS installers use [Tauri's default WebView2 installation behavior](https://v2.tauri.app/distribute/windows-installer/#webview2-installation-options) and may need an internet connection when WebView2 is missing.
 
 Native macOS `.app` startup, catalog access, editing, persistence and CSV/MAL XML
-file dialogs have been exercised with isolated profiles. For 0.1.5 the
+file dialogs have been exercised with isolated profiles. For 0.1.6 the
 [published package checks](smoke-test.md#published-packages) used Windows
 Server 2025 x64 and Ubuntu 22.04 x64 with a virtual display. They covered
 the NSIS installer, DEB, both AppImage launch modes, reading after restart
-and the native open and save dialogs.
+and the native open and save dialogs. The 0.1.5 to 0.1.6 update preserved
+the library with both the [standard Windows profile](https://github.com/Komortes/TanaHub/actions/runs/50516861868)
+and a [custom directory](https://github.com/Komortes/TanaHub/actions/runs/50516858513).
 
 Windows 10 and 11, SmartScreen, setup without WebView2, other Linux
 distributions and hardware graphics drivers still need separate checks.

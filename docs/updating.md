@@ -15,6 +15,8 @@ downloaded; these are not differential patches. Close other copies of TanaHub
 before installing an update.
 
 - **macOS:** move TanaHub from the DMG to Applications before updating it.
+  If the update check reports a symbolic link in the app path, quit TanaHub
+  and open the copy in Applications directly.
 - **Windows:** the installed application uses its updater installer and reopens.
 - **Linux AppImage:** keep the AppImage in a writable location. The updater replaces
   that AppImage in place. **DEB installations use the package manager**; the app

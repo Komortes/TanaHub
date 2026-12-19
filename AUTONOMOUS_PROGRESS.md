@@ -1,5 +1,36 @@
 # Autonomous development progress
 
+## 0.1.6 Preview — 19 December 2026
+
+Published [0.1.6 Preview](https://github.com/Komortes/TanaHub/releases/tag/v0.1.6)
+at 17:22:20 UTC from [5974c1f](https://github.com/Komortes/TanaHub/commit/5974c1f5a57c908b0bb20bfa99025db6a0dcd9b2).
+The [release workflow](https://github.com/Komortes/TanaHub/actions/runs/50514708865)
+passed all eight jobs. [CI on main](https://github.com/Komortes/TanaHub/actions/runs/50516804500)
+passed 427 .NET tests and 10 Rust tests on each platform, plus 370 Chromium
+scenarios.
+
+- Downloaded all 13 files without signing in and verified their sizes and
+  SHA-256 digests. The 0.1.5 public key verified all four signed packages.
+  The [Preview channel](https://github.com/Komortes/TanaHub/actions/runs/50516781995)
+  matched the published URLs, signatures, notes and release time.
+- [Clean installs](https://github.com/Komortes/TanaHub/actions/runs/50516818914)
+  passed on Windows Server 2025 x64 and Ubuntu 22.04.5 x64. The reader
+  restored the right-to-left spread after a restart and file rename.
+- Upgraded 0.1.5 through the app with a [custom Windows directory](https://github.com/Komortes/TanaHub/actions/runs/50516858513/job/155873201175)
+  and the [standard profile](https://github.com/Komortes/TanaHub/actions/runs/50516861868/job/155873209143).
+  In both cases the automatically reopened app exported the original manga
+  to CSV and MAL XML. All 13 fields matched and SQLite reported no errors.
+  A separate launch after the custom update opened the empty default library.
+- On Ubuntu the updated AppImage matched the published file byte for byte.
+  Both FUSE and extract-and-run worked. The DEB upgrade through APT
+  preserved the same library data.
+- On macOS 27.2 arm64 the app updated from 0.1.5 in Applications matched
+  the copies in the DMG and signed archive byte for byte. After another
+  launch the client reported it was up to date. Both test titles, notes, ratings,
+  dates, lists, settings and the CBZ bookmark survived. In the packaged
+  reader, pages 4–5 reopened at 125% zoom in right-to-left order. Turning
+  forward to 6–7 and back restored the same spread.
+
 ## Published desktop checks — 19 December 2026
 
 The [installer checks](https://github.com/Komortes/TanaHub/actions/runs/50494336133)
@@ -25,7 +56,7 @@ signatures verified against the client update key.
   The updated AppImage matched the verified release file byte for byte.
 - A [separate Windows check](https://github.com/Komortes/TanaHub/actions/runs/50495388498)
   confirmed a library in a process-specific data directory was intact after
-  updating. The automatic restart can open a different profile. Reopening
+  updating to 0.1.5. The automatic restart opened a different profile. Reopening
   with the [original directory](docs/updating.md#custom-windows-profiles)
   restored access to the saved entry.
 - These were automated checks with temporary profiles. Windows 10 and 11,
