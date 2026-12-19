@@ -5,7 +5,7 @@
 **Your anime and manga library, on your desktop.**<br>
 Track your progress, rate your favourites and keep your next watch close.
 
-[![Preview v0.1.5](https://img.shields.io/badge/preview-v0.1.5-9B6EF8)](https://github.com/Komortes/TanaHub/releases/tag/v0.1.5) [![CI](https://github.com/Komortes/TanaHub/actions/workflows/ci.yml/badge.svg)](https://github.com/Komortes/TanaHub/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-22D3EE)](LICENSE)
+[![Preview v0.1.6](https://img.shields.io/badge/preview-v0.1.6-9B6EF8)](https://github.com/Komortes/TanaHub/releases/tag/v0.1.6) [![CI](https://github.com/Komortes/TanaHub/actions/workflows/ci.yml/badge.svg)](https://github.com/Komortes/TanaHub/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-22D3EE)](LICENSE)
 
 [**Download preview**](#getting-started) · [User guide](docs/getting-started.md) · [Run from source](#run-from-source) · [Contributing](CONTRIBUTING.md)
 
@@ -19,15 +19,15 @@ TanaHub brings anime and manga into one local library. Find titles, save what yo
 
 ## Getting started
 
-Download **[TanaHub 0.1.5 Preview](https://github.com/Komortes/TanaHub/releases/tag/v0.1.5)** for your platform:
+Download **[TanaHub 0.1.6 Preview](https://github.com/Komortes/TanaHub/releases/tag/v0.1.6)** for your platform:
 
 | Platform | Installer |
 |---|---|
-| **macOS 15+ · Apple Silicon** | [Download DMG](https://github.com/Komortes/TanaHub/releases/download/v0.1.5/TanaHub-0.1.5-osx-arm64.dmg) |
-| **Windows · x64** | [Download EXE](https://github.com/Komortes/TanaHub/releases/download/v0.1.5/TanaHub-0.1.5-win-x64.exe) |
-| **Linux · x64** | [Download DEB](https://github.com/Komortes/TanaHub/releases/download/v0.1.5/TanaHub-0.1.5-linux-x64.deb) · [Download AppImage](https://github.com/Komortes/TanaHub/releases/download/v0.1.5/TanaHub-0.1.5-linux-x64.AppImage) |
+| **macOS 15+ · Apple Silicon** | [Download DMG](https://github.com/Komortes/TanaHub/releases/download/v0.1.6/TanaHub-0.1.6-osx-arm64.dmg) |
+| **Windows · x64** | [Download EXE](https://github.com/Komortes/TanaHub/releases/download/v0.1.6/TanaHub-0.1.6-win-x64.exe) |
+| **Linux · x64** | [Download DEB](https://github.com/Komortes/TanaHub/releases/download/v0.1.6/TanaHub-0.1.6-linux-x64.deb) · [Download AppImage](https://github.com/Komortes/TanaHub/releases/download/v0.1.6/TanaHub-0.1.6-linux-x64.AppImage) |
 
-Packages include the .NET runtime. You do not need Node, Rust or a .NET SDK to use the app. SHA-256 checksums and an alternative macOS app archive are on the release page. Read [what changed in 0.1.5](docs/releases/0.1.5.md).
+Packages include the .NET runtime. You do not need Node, Rust or a .NET SDK to use the app. SHA-256 checksums and an alternative macOS app archive are on the release page. Read [what changed in 0.1.6](docs/releases/0.1.6.md).
 
 > [!NOTE]
 > This is an early preview. macOS builds are ad-hoc signed and lack notarization. Windows installers are unsigned. The [desktop checks](docs/smoke-test.md#published-packages) cover the published Windows and Linux packages. Read the [installation instructions](docs/getting-started.md#install-or-run) for OS trust warnings, AppImage setup and backing up an existing library.
@@ -42,7 +42,7 @@ See the [user guide](docs/getting-started.md) for imports, exports, backups and 
 
 ## Inside the app
 
-TanaHub 0.1.5 includes a [comic reader and episode links](docs/reading.md).
+TanaHub includes a [comic reader and episode links](docs/reading.md).
 Choose **My library → Open CBZ** to read offline or connect Suwayomi or
 Komga for chapters. Scroll, read a single page or open a two-page spread.
 MangaDex translations and **Where to watch** links open in your browser.

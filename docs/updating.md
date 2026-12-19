@@ -31,13 +31,13 @@ app-data folder with TanaHub closed before trying a preview.
 
 ## Custom Windows profiles
 
-With the upcoming Windows installer, **Install and restart** keeps the
+When upgrading to 0.1.6 or later on Windows, **Install and restart** keeps the
 absolute `TANAHUB_DATA_DIRECTORY` used for that session. The installer
 passes the directory as a local restart argument. It does not change your
 shortcuts or Windows environment settings. To keep using that profile on
 later launches, start TanaHub with the same environment variable.
 
-The published 0.1.5 installer can reopen the standard library instead. If
+Upgrading to 0.1.5 can reopen the standard library instead. If
 the library looks empty after an update, close that window before making
 changes. Start TanaHub again from the original terminal with the same
 absolute directory. Keep both folders intact. Use the same procedure if
@@ -104,7 +104,7 @@ routes:
    and run, from the repository root:
 
    ```sh
-   node scripts/sign-release.mjs artifacts/release-ready /absolute/private/tanahub.key v0.1.5
+   node scripts/sign-release.mjs artifacts/release-ready /absolute/private/tanahub.key v0.1.6
    ```
 
    This signs the macOS app archive, Windows EXE and Linux AppImage, binds their

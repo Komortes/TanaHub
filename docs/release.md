@@ -1,13 +1,13 @@
 # Release guide
 
-The primary release target is the Tauri + Svelte client with its self-contained .NET sidecar. This guide covers 0.1.5 Preview. The first public preview was 0.1.0. Creating a tag, uploading source changes and publishing a release are separate maintainer actions.
+The primary release target is the Tauri + Svelte client with its self-contained .NET sidecar. This guide covers 0.1.6 Preview. The first public preview was 0.1.0. Creating a tag, uploading source changes and publishing a release are separate maintainer actions.
 
 ## Version and notes
 
 Keep these versions equal: `Directory.Build.props`, the client `package.json` and npm lockfile, `src-tauri/tauri.conf.json`, `Cargo.toml` and the client package in `Cargo.lock`.
 
 ```sh
-node scripts/check-release-version.mjs v0.1.5
+node scripts/check-release-version.mjs v0.1.6
 node --test scripts/tests/release.test.mjs
 ```
 
@@ -70,7 +70,7 @@ Workflow definitions follow the [Tauri pipeline guidance](https://v2.tauri.app/d
 
 Open [Published installer checks](https://github.com/Komortes/TanaHub/actions/workflows/installer-smoke.yml)
 in GitHub Actions and select **Run workflow** on `main`. Enter a published
-version such as `0.1.5` or leave the field blank for the current client
+version such as `0.1.6` or leave the field blank for the current client
 version. The scenario requires the local CBZ reader introduced in 0.1.5.
 Each job downloads one public package and verifies its signature and signed
 version with the client's update key before launching anything.
@@ -84,7 +84,7 @@ the runner has access to `/dev/fuse`. A failed check on a
 published release needs investigation even if the build and core tests passed.
 
 To test an upgrade, enter an older release in **upgrade_from**, for example
-`0.1.4` when testing `0.1.5`. The target must match the public Preview
+`0.1.5` when testing `0.1.6`. The target must match the public Preview
 channel because the previous client downloads its own update. The job
 verifies both releases before installation. Windows and AppImage use
 **Download update** and **Install and restart**. The AppImage upgrade

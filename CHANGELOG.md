@@ -2,7 +2,7 @@
 
 Changes are recorded here for each release.
 
-## Unreleased
+## 0.1.6 preview (unreleased)
 
 ### Fixed
 

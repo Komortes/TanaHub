@@ -1,6 +1,6 @@
 # Reading manga and finding episodes
 
-The reader and episode links are available in [TanaHub 0.1.5 Preview](releases/0.1.5.md).
+The reader and episode links first appeared in [TanaHub 0.1.5 Preview](releases/0.1.5.md).
 The library, catalog and local CBZ reader work without a reading server.
 
 | What you have | Where to start | Where the content opens |

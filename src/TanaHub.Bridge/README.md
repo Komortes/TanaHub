@@ -2,7 +2,7 @@
 
 The Tauri frontend talks to the existing C# application and infrastructure through a local stdio process. The bridge uses the same SQLite library, offline catalog cache and settings as the Avalonia app. `TANAHUB_DATA_DIRECTORY` keeps its current meaning: an absolute override of the default application-data `TanaHub` directory. Test runs always set an isolated temporary directory.
 
-This reference describes the protocol used by TanaHub 0.1.5 Preview, including
+This reference describes the protocol used by TanaHub 0.1.6 Preview, including
 reading, streaming links, Light and System themes and notification capabilities.
 
 Build with `dotnet build src/TanaHub.Bridge/TanaHub.Bridge.csproj`; run the resulting executable or `dotnet src/TanaHub.Bridge/bin/Debug/net10.0/TanaHub.Bridge.dll`. Avoid `dotnet run` in a protocol connection because build messages may appear on stdout.

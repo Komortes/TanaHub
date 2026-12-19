@@ -4,7 +4,7 @@ The interface is a personal anime and manga library. It serves someone returning
 for the next episode or chapter, finding a title, or recording a thought after
 watching. Current titles and progress take precedence over collection statistics.
 
-This document describes the TanaHub 0.1.5 Preview interface.
+This document describes the TanaHub 0.1.6 Preview interface.
 
 ## A personal shelf
 

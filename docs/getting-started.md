@@ -4,11 +4,11 @@ TanaHub keeps your library on your computer. You do not need an account, an AniL
 
 ## Install or run
 
-Download **TanaHub 0.1.5 Preview** from the [release page](https://github.com/Komortes/TanaHub/releases/tag/v0.1.5). Use the package for your OS and architecture. Packaged builds include the .NET runtime; you do not need Node, Rust or a .NET SDK.
+Download **TanaHub 0.1.6 Preview** from the [release page](https://github.com/Komortes/TanaHub/releases/tag/v0.1.6). Use the package for your OS and architecture. Packaged builds include the .NET runtime; you do not need Node, Rust or a .NET SDK.
 
 - **Apple Silicon macOS 15+:** open the `.dmg`, then drag TanaHub to Applications. The preview is ad-hoc signed and not notarized. If Gatekeeper blocks it, attempt to open it once, then use **System Settings → Privacy & Security → Open Anyway** for TanaHub if you trust this download. Do not disable Gatekeeper globally. Intel Macs are not included in this preview.
 - **Windows x64:** run the `.exe` installer. It is unsigned, so SmartScreen may warn about an unrecognized app; **More info → Run anyway** is available when allowed by your system policy. WebView2 may be downloaded during setup if missing.
-- **Linux x64:** install the `.deb` with `sudo apt install ./TanaHub-0.1.5-linux-x64.deb`, or mark the `.AppImage` executable with `chmod +x TanaHub-0.1.5-linux-x64.AppImage` and launch it. On Ubuntu 22.04, install `libfuse2` if needed. To run without FUSE, use `./TanaHub-0.1.5-linux-x64.AppImage --appimage-extract-and-run`.
+- **Linux x64:** install the `.deb` with `sudo apt install ./TanaHub-0.1.6-linux-x64.deb`, or mark the `.AppImage` executable with `chmod +x TanaHub-0.1.6-linux-x64.AppImage` and launch it. On Ubuntu 22.04, install `libfuse2` if needed. To run without FUSE, use `./TanaHub-0.1.6-linux-x64.AppImage --appimage-extract-and-run`.
 
 If the AppImage reports a missing `libEGL.so.1` or `libGLESv2.so.2`, it
 needs the host's graphics libraries. On a minimal Ubuntu 22.04 desktop,
