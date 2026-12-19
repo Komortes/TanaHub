@@ -6,7 +6,7 @@ import sqlite3
 import subprocess
 import time
 import zipfile
-from contextlib import closing, contextmanager
+from contextlib import closing, contextmanager, suppress
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -71,7 +71,8 @@ def launch(command, desktop, folder):
         if code != 0:
             raise RuntimeError(f"TanaHub exited with {code}")
     except Exception:
-        app.diagnose()
+        with suppress(Exception):  # Keep the original error if the window already closed.
+            app.diagnose()
         raise
     finally:
         if process.poll() is None:

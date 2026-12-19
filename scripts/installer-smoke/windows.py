@@ -21,19 +21,31 @@ def install(installer, target):
     try:
         wizard.wait("ready", timeout=40)
         forward = wizard.child_window(class_name="Button", control_id=1)
-        for expected in ["Next", "Install", "Finish"]:
-            def at_step():
-                return (forward.exists(timeout=0.1) and forward.is_enabled()
-                        and expected in forward.window_text().replace("&", ""))
-
-            wait(f"Waiting for {expected} in NSIS", at_step, timeout=90)
+        def advance():
+            forward.wait("ready", timeout=40)
             print("Installer:", forward.window_text(), flush=True)
-            if expected == "Finish":
+            forward.click()
+
+        # NSIS can label the directory action Next even when it skips the
+        # Start Menu page. Wait for the page itself, not just the button text.
+        advance()
+        directory = wizard.child_window(class_name="Edit", title=str(target))
+        directory.wait("visible", timeout=20)
+        advance()
+        directory.wait_not("visible", timeout=20)
+        for _ in range(3):
+            forward.wait("ready", timeout=90)
+            action = forward.window_text().replace("&", "").strip(" >")
+            if action == "Finish":
                 # The test starts the app itself with an isolated data directory.
                 for button in wizard.descendants(class_name="Button"):
                     if button.is_visible() and "TanaHub" in button.window_text() and button.is_checked():
                         button.uncheck_by_click()
-            forward.click()
+                advance()
+                break
+            if action not in ("Install", "Next"):
+                raise RuntimeError(f"Unexpected installer step: {action}")
+            advance()
         if setup.wait(timeout=20) != 0:
             raise RuntimeError("The installer did not exit successfully")
     finally:
