@@ -7,6 +7,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from pywinauto import Desktop
+from pywinauto.uia_defines import NoPatternInterfaceError
 
 from reader import exercise, wait
 
@@ -76,10 +77,20 @@ class Windows:
 
     def click(self, name):
         print("Activate", name, flush=True)
-        self.ready(name).invoke()
+        node = self.ready(name)
+        try:
+            node.invoke()
+        except NoPatternInterfaceError:
+            # WebView2 exposes buttons that open dialogs as popup controls.
+            node.click_input()
 
-    def pick(self, path):
-        dialog = native.window(process=self.process.pid, class_name="#32770", title="Open a comic")
+    def pick(self, path, mode="comic"):
+        if mode == "import":
+            # The HTML file input is owned by WebView2, not the Tauri process.
+            dialog = native.window(class_name="#32770", title="Open")
+        else:
+            title = "Export your library" if mode == "export" else "Open a comic"
+            dialog = native.window(process=self.process.pid, class_name="#32770", title=title)
         dialog.wait("ready", timeout=20)
         if path is not None:
             field = dialog.child_window(class_name="Edit", found_index=0)

@@ -36,8 +36,9 @@ class Linux:
         if not node.queryAction().doAction(0):
             raise RuntimeError(f"Cannot activate {name}")
 
-    def pick(self, path):
-        chooser = self.ready("Open a comic")
+    def pick(self, path, mode="comic"):
+        title = {"comic": "Open a comic", "import": "Select File", "export": "Export your library"}[mode]
+        chooser = self.ready(title)
         wait("Loading the GTK file chooser", lambda: chooser.getState().contains(at.STATE_ACTIVE))
         if path is None:
             self.click("Cancel")
@@ -50,11 +51,12 @@ class Linux:
             field = wait("Waiting for a location field", location)
             field.queryEditableText().setTextContents(str(path))
             wait("Entering file path", lambda: field.queryText().getText(0, -1) == str(path))
-            button = self.ready("Open")
+            action = "Save" if mode == "export" else "Open"
+            button = self.ready(action)
             wait("Validating the selected file", lambda: button.getState().contains(at.STATE_SENSITIVE))
-            self.click("Open")
+            self.click(action)
         wait("Closing the GTK file chooser", lambda: not at.findDescendant(
-            self.desktop, lambda node: node.name == "Open a comic"))
+            self.desktop, lambda node: node.name == title))
 
     def close(self):
         window = xdo("search", "--onlyvisible", "--name", "^TanaHub$")

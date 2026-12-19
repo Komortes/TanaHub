@@ -1,5 +1,6 @@
 """Exercise a packaged TanaHub through its desktop controls and real file dialogs."""
 
+import csv
 import json
 import os
 import sqlite3
@@ -9,6 +10,7 @@ import zipfile
 from contextlib import closing, contextmanager, suppress
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from xml.etree import ElementTree
 
 
 def wait(description, check, timeout=25):
@@ -76,8 +78,43 @@ def launch(command, desktop, folder):
         raise
     finally:
         if process.poll() is None:
-            process.kill()
-            process.wait(timeout=10)
+            with suppress(Exception):
+                app.close()
+                process.wait(timeout=10)
+            if process.poll() is None:
+                process.kill()
+                process.wait(timeout=10)
+
+
+def check_exchange(app, folder):
+    source = folder / "Список 01.xml"
+    source.write_text(
+        "<myanimelist><manga><manga_mangadb_id>990015</manga_mangadb_id>"
+        "<manga_title>Звёзды, 1</manga_title><manga_chapters>24</manga_chapters>"
+        "<my_read_chapters>4</my_read_chapters><my_score>8</my_score>"
+        "<my_status>Reading</my_status></manga></myanimelist>", encoding="utf-8")
+    app.click("Settings")
+    app.click("Import MAL XML")
+    app.pick(source, "import")
+    app.click("Import 1 title")
+    wait("Importing the library", lambda: query(folder / "profile/library.db",
+         "SELECT COUNT(*) FROM LibraryEntries") == [(1,)])
+
+    app.click("Export CSV")
+    app.pick(None, "export")
+    for label, ext in [("Export CSV", "csv"), ("Export MAL XML", "xml")]:
+        target = folder / f"Export 01.{ext}"
+        app.click(label)
+        app.pick(target, "export")
+        wait(f"Writing {ext}", lambda: target.is_file() and target.stat().st_size)
+    with (folder / "Export 01.csv").open(encoding="utf-8-sig", newline="") as file:
+        row, = csv.DictReader(file)
+    manga = ElementTree.parse(folder / "Export 01.xml").find("manga")
+    for column, tag, value in [("Title", "manga_title", "Звёзды, 1"),
+                               ("Progress", "my_read_chapters", "4"), ("Score", "my_score", "8")]:
+        if row[column] != value or manga is None or manga.findtext(tag) != value:
+            raise RuntimeError(f"Incorrect {column} after native import and export")
+    print("Passed MAL import, export cancellation and CSV/XML content checks.")
 
 
 def exercise(command, desktop):
@@ -128,11 +165,12 @@ def exercise(command, desktop):
             saved(profile, 4)
             app.click("Back to library")
             app.ready("Open CBZ")
+            if query(profile / "library.db", "SELECT COUNT(*) FROM LibraryEntries") != [(0,)]:
+                raise RuntimeError("Opening a comic changed the library")
+            check_exchange(app, folder)
 
         for name in ["library.db", "reader.db"]:
             if query(profile / name, "PRAGMA integrity_check") != [("ok",)]:
                 raise RuntimeError(f"Integrity check failed for {name}")
-        if query(profile / "library.db", "SELECT COUNT(*) FROM LibraryEntries") != [(0,)]:
-            raise RuntimeError("Opening a comic changed the library")
         print("Passed native picker cancellation, bad archive recovery, spreads, zoom, "
               "focus mode, rename, restart, resume and library integrity.")
