@@ -90,16 +90,14 @@ class Windows:
             node.click_input()
 
     def pick(self, path, mode="comic"):
-        if mode == "import":
-            # The HTML file input is owned by WebView2, not the Tauri process.
-            dialog = native.window(class_name="#32770", title="Open")
-        else:
-            title = "Export your library" if mode == "export" else "Open a comic"
-            dialog = native.window(process=self.process.pid, class_name="#32770", title=title)
-        dialog.wait("ready active", timeout=20)
-        # A visible shell window can still be populating the filename controls.
+        title = {"comic": "Open a comic", "import": "Open", "export": "Export your library"}[mode]
+        dialog = native.window(process=self.process.pid, title=title)
+        dialog.wait("ready", timeout=20)
+        # WebView2 can keep the owner active while the HTML picker opens.
+        # Wait until the actual filename control accepts input.
         field = dialog.child_window(class_name="Edit", found_index=0)
         field.wait("ready", timeout=15)
+        field.set_focus()
         if path is None:
             dialog.type_keys("{ESC}")
         else:
@@ -115,7 +113,8 @@ class Windows:
         self.window.close()
 
     def diagnose(self):
-        print("Windows:", [w.window_text() for w in native.windows(process=self.process.pid)])
+        print("Windows:", [(w.class_name(), w.window_text()) for w in
+                           native.windows(process=self.process.pid) if w.window_text()])
         if self.window.exists(timeout=1):
             root = accessible.window(handle=self.window.handle)
             print("Controls:", [(c.element_info.control_type, c.window_text()[:80])
