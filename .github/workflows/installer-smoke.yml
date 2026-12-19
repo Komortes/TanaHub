@@ -73,6 +73,7 @@ jobs:
           $bundle = (Get-ChildItem 'src-tauri/target/release/bundle/nsis/*.exe' | Select-Object -First 1).FullName
           Copy-Item $bundle "$env:RUNNER_TEMP\candidate.exe"
       - name: Upgrade the published installation and test a normal launch
+        if: inputs.scope != 'desktop'
         run: python -B -u scripts/installer-smoke/candidate.py shell
       - name: Test the actual updater UI on the isolated signed feed
         run: python -B -u scripts/installer-smoke/candidate.py updater

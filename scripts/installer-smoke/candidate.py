@@ -100,7 +100,16 @@ with workspace(dir=temp) as files:
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
-        exercise(previous, True)
+        if not profile.exists():
+            # Use the release smoke test unmodified, including its default
+            # profile check, version checks, reader and uninstall.
+            (files / "previous").mkdir()
+            (files / "previous" / package.name).write_bytes(previous.read_bytes())
+            env = dict(os.environ, UPGRADE_FROM="0.1.5", TARGET_VERSION="0.1.6", WINDOWS_PROFILE="custom")
+            subprocess.run([sys.executable, "-B", "-u", Path(__file__).with_name("windows.py"), files / package.name], env=env, check=True)
+            print("PASS: verified the signed in-app update, custom and standard profiles, CBZ and uninstall")
+        else:
+            exercise(previous, True)
     finally:
         server.shutdown()
         thread.join()

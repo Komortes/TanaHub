@@ -9,7 +9,7 @@ import win32api
 from pywinauto import Desktop
 from pywinauto.uia_defines import NoPatternInterfaceError
 
-from reader import exercise, in_app_upgrade, wait, workspace
+from reader import after_upgrade, before_upgrade, exercise, in_app_upgrade, launch, wait, workspace
 
 
 native = Desktop(backend="win32")
@@ -137,6 +137,23 @@ def check_version(client, expected):
     print("Installed Windows client version:", actual)
 
 
+def check_custom_profile(client, standard):
+    with workspace() as parent:
+        folder = parent / "Моя библиотека & 01"
+        folder.mkdir()
+        before_upgrade([client], Windows, folder, in_app=True)
+        # Only the updater may open this window. Manually restarting here
+        # would hide a lost environment override.
+        after_upgrade(None, Windows, folder)
+        if (standard / "library.db").exists():
+            raise RuntimeError("The updater opened the standard library")
+        with launch([client], Windows, parent, use_default=True) as app:
+            app.click("Settings")
+            app.click("Export CSV")
+            app.ready("Your library is empty.", ("Text",))
+        print("A separate launch still opens the empty standard library.")
+
+
 if __name__ == "__main__":
     if os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted":
         raise RuntimeError("Only install on a fresh hosted runner")
@@ -152,11 +169,13 @@ if __name__ == "__main__":
             raise RuntimeError("NSIS did not install the application and its core")
         if previous:
             check_version(client, previous)
-            # The installer can relaunch without per-process environment
-            # overrides. Only use the hosted runner's fresh standard profile.
+            # Only use the hosted runner's fresh standard profile.
             profile = Path(os.environ["APPDATA"]) / "TanaHub"
             profile.mkdir(exist_ok=False)
-            in_app_upgrade([client], Windows, profile)
+            if os.environ.get("WINDOWS_PROFILE") == "custom":
+                check_custom_profile(client, profile)
+            else:
+                in_app_upgrade([client], Windows, profile)
         check_version(client, os.environ["TARGET_VERSION"])
         exercise([client], Windows)
         subprocess.run([target / "uninstall.exe", "/S"], check=True, timeout=40)
