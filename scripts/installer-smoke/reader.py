@@ -158,7 +158,8 @@ def before_upgrade(command, desktop, folder, *, in_app, default_profile=None):
         entries = query(database, "SELECT * FROM LibraryEntries")
         (folder / "before.json").write_text(json.dumps(entries), encoding="utf-8")
         if in_app:
-            app.click("Home")
+            # Use Settings after import. Opening Home starts new library
+            # queries that can legitimately block a fast local update.
             app.click("Download update")
             app.click("Install and restart")
 
