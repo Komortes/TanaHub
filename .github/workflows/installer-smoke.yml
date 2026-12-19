@@ -1,9 +1,15 @@
 name: Windows profile checks
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      scope:
+        type: string
+        default: all
 permissions:
   contents: read
 jobs:
   profile:
+    if: inputs.scope != 'desktop'
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
@@ -26,13 +32,12 @@ jobs:
           Copy-Item "$target\tanahub-client.exe" src-tauri/target/release/
           Copy-Item "$target\TanaHub.Bridge.exe" src-tauri/binaries/TanaHub.Bridge-x86_64-pc-windows-msvc.exe
           Copy-Item "$target\TanaHub.Bridge.exe" src-tauri/target/release/
-          Copy-Item "../../scripts/installer-smoke/probe.nsh" src-tauri/
-          '{"version":"0.1.6","bundle":{"windows":{"nsis":{"installerHooks":"./probe.nsh"}}}}' | Set-Content -Encoding utf8 -Path src-tauri/probe.conf.json
+          '{"version":"0.1.6"}' | Set-Content -Encoding utf8 -Path src-tauri/probe.conf.json
           npm run tauri -- bundle --ci --bundles nsis --config src-tauri/probe.conf.json
       - name: Check the updater restart
         run: |
           $target = "$env:RUNNER_TEMP\TanaHub"
-          $env:TANAHUB_DATA_DIRECTORY = "$env:RUNNER_TEMP\Профиль читателя 01"
+          $env:TANAHUB_DATA_DIRECTORY = "$env:RUNNER_TEMP\Профиль читателя & 01\"
           $setup = (Get-ChildItem 'src/TanaHub.Client/src-tauri/target/release/bundle/nsis/*.exe' | Select-Object -First 1).FullName
           $env:INSTALL_TEST_PACKAGE = $setup
           python -c "import os,ctypes; res=ctypes.windll.shell32.ShellExecuteW(None, 'open',os.environ['INSTALL_TEST_PACKAGE'],'/P /UPDATE /R /ARGS', None,1);print('ShellExecuteW',res); assert res > 32"
@@ -42,7 +47,6 @@ jobs:
             Start-Sleep -Milliseconds 300
             $client = Get-CimInstance -ClassName Win32_Process -Filter "Name='tanahub-client.exe'"
           } until ($null -ne $client -or (Get-Date) -gt $limit)
-          Get-Content -Encoding Unicode "$target\probe.txt"
           if ($null -eq $client) { throw "No app window" }
           $client | Select-Object ProcessId,ExecutablePath,CommandLine | Format-List
-          if (-not $client.CommandLine.Contains($env:TANAHUB_DATA_DIRECTORY)) { throw "Profile missing" }
+          if (-not $client.CommandLine.Contains('--tanahub-update-profile "' + $env:TANAHUB_DATA_DIRECTORY + '\."')) { throw "Profile missing" }
