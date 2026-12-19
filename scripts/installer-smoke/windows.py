@@ -152,12 +152,12 @@ if __name__ == "__main__":
             raise RuntimeError("NSIS did not install the application and its core")
         if previous:
             check_version(client, previous)
-            # NSIS reopens the app from the desktop shell. Use the runner's
-            # standard path and abort if a profile already exists.
+            # The installer can relaunch without per-process environment
+            # overrides. Only use the hosted runner's fresh standard profile.
             profile = Path(os.environ["APPDATA"]) / "TanaHub"
             profile.mkdir(exist_ok=False)
             in_app_upgrade([client], Windows, profile)
-            check_version(client, os.environ["TARGET_VERSION"])
+        check_version(client, os.environ["TARGET_VERSION"])
         exercise([client], Windows)
         subprocess.run([target / "uninstall.exe", "/S"], check=True, timeout=40)
         wait("Uninstalling TanaHub", lambda: not client.exists() and not core.exists())

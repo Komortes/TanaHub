@@ -60,11 +60,12 @@ jobs:
             if [[ -n "$UPGRADE_FROM" ]]; then
               profile=$(mktemp -d)
               sudo apt-get install -y --no-install-recommends "$previous"
+              test "$(dpkg-query -W -f='${Version}' tana-hub)" = "$UPGRADE_FROM"
               check_desktop /usr/bin/tanahub-client --before-apt "$profile"
             fi
             sudo apt-get install -y --no-install-recommends "$package"
+            test "$(dpkg-query -W -f='${Version}' tana-hub)" = "$TARGET_VERSION"
             if [[ -n "$UPGRADE_FROM" ]]; then
-              test "$(dpkg-query -W -f='${Version}' tana-hub)" = "$TARGET_VERSION"
               check_desktop /usr/bin/tanahub-client --after-apt "$profile"
             fi
             check_desktop /usr/bin/tanahub-client

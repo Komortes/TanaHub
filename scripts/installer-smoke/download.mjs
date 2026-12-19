@@ -7,6 +7,7 @@ const config = JSON.parse(await readFile(resolve(import.meta.dirname,
   '../../src/TanaHub.Client/src-tauri/tauri.conf.json'), 'utf8'));
 const version = process.env.RELEASE_VERSION || config.version;
 if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('Expected a numeric major.minor.patch version.');
+if (compareVersions(version, '0.1.5') < 0) throw new Error('The reader scenario needs a target of 0.1.5 or later.');
 const suffix = process.argv[2];
 if (!['linux-x64.deb', 'linux-x64.AppImage', 'win-x64.exe'].includes(suffix)) {
   throw new Error('Choose a supported installer.');
@@ -35,6 +36,6 @@ if (previous) {
   const feed = JSON.parse(await download(config.plugins.updater.endpoints[0]));
   if (feed.version !== version) throw new Error(`The Preview channel currently offers ${feed.version}.`);
   await installer(previous, 'previous');
-  if (process.env.GITHUB_ENV) await appendFile(process.env.GITHUB_ENV, `TARGET_VERSION=${version}\n`);
 }
 await installer(version, '');
+if (process.env.GITHUB_ENV) await appendFile(process.env.GITHUB_ENV, `TARGET_VERSION=${version}\n`);
