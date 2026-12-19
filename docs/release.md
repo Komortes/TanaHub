@@ -66,6 +66,23 @@ replace published assets or move the release tag to a different commit.
 
 Workflow definitions follow the [Tauri pipeline guidance](https://v2.tauri.app/distribute/pipelines/github/) and use [GitHub token permissions](https://docs.github.com/en/actions/tutorials/authenticate-with-github_token) scoped by job.
 
+## Check published installers
+
+Open [Published installer checks](https://github.com/Komortes/TanaHub/actions/workflows/installer-smoke.yml)
+in GitHub Actions and select **Run workflow** on `main`. Enter a published
+version such as `0.1.5` or leave the field blank for the current client
+version. The scenario requires the local CBZ reader introduced in 0.1.5.
+Each job downloads one public package and verifies its signature and signed
+version with the client's update key before launching anything.
+The [workflow](../.github/workflows/installer-smoke.yml) runs on demand
+with read-only repository access. It cannot change a tag, release or feed.
+
+The [desktop scenario](smoke-test.md#published-packages) uses separate hosted
+machines for the Windows installer, DEB and AppImage. The AppImage job always
+exercises `--appimage-extract-and-run` and also tests the normal launch when
+the runner has access to `/dev/fuse`. A failed check on a
+published release needs investigation even if the build and core tests passed.
+
 ## Signed in-app updates
 
 See [updating TanaHub](updating.md) for the signing key, optional Actions secret, local signing, version-bound signatures and publication of the preview/stable feeds. Installer-only builds stay drafts until the complete signed metadata is verified and uploaded. Existing 0.1.0/0.1.1 installers need a one-time upgrade to acquire the updater.
@@ -76,7 +93,16 @@ macOS uses an ad-hoc signature by default and is not notarized. Windows installe
 
 Linux AppImage downloads need `chmod +x` before launch. Windows NSIS installers use [Tauri's default WebView2 installation behavior](https://v2.tauri.app/distribute/windows-installer/#webview2-installation-options) and may need an internet connection when WebView2 is missing.
 
-Native macOS `.app` startup, catalog access, editing, persistence and CSV/MAL XML file dialogs have been exercised on isolated profiles. The release workflow builds Windows/Linux packages and tests their self-contained cores on their native runners. Interactive Windows/Linux installation and file dialogs, real AniList OAuth and live recognition uploads still need end-to-end validation. Automated fixtures do not replace those checks.
+Native macOS `.app` startup, catalog access, editing, persistence and CSV/MAL XML
+file dialogs have been exercised with isolated profiles. For 0.1.5 the
+[published package checks](smoke-test.md#published-packages) used Windows
+Server 2025 x64 and Ubuntu 22.04 x64 with a virtual display. They covered
+the NSIS installer, DEB, both AppImage launch modes, reading after restart
+and the native open and save dialogs.
+
+Windows 10 and 11, SmartScreen, setup without WebView2, other Linux
+distributions and hardware graphics drivers still need separate checks.
+Live AniList OAuth and recognition uploads require a user-authorized test.
 
 To check a downloaded platform checksum file, put it beside the assets and run `shasum -a 256 -c <checksum-file>` on macOS or `sha256sum -c <checksum-file>` on Linux. On Windows, use `Get-FileHash <asset> -Algorithm SHA256` and compare with the listed digest. Checksums detect changed bytes; they do not replace code signing.
 

@@ -10,7 +10,7 @@
 | [Contributing](../CONTRIBUTING.md) | Development conventions and isolated test profiles |
 | [Tauri migration](tauri-migration.md) | Implemented workflows, architecture and native validation limits |
 | [Bridge protocol](../src/TanaHub.Bridge/README.md) | Requests, responses and boundary validation |
-| [Smoke test](smoke-test.md) | Manual platform and user-flow verification |
+| [Smoke test](smoke-test.md) | Published installer checks and manual desktop scenarios |
 | [Updating TanaHub](updating.md) | In-app updates, artwork cache and signing update packages |
 | [Release guide](release.md) | Versioning, packaging, draft releases, checksums and rollback |
 | [0.1.5 preview notes](releases/0.1.5.md) | Reviewable release description and known limits |

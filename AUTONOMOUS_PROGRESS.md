@@ -1,5 +1,27 @@
 # Autonomous development progress
 
+## Published desktop checks — 19 December 2026
+
+The [installer checks](https://github.com/Komortes/TanaHub/actions/runs/50494336133)
+passed on the public [0.1.5 Preview](https://github.com/Komortes/TanaHub/releases/tag/v0.1.5)
+packages built from [4ee001c](https://github.com/Komortes/TanaHub/commit/4ee001c3d09290a2bd732ab58da3dd122d9b8911).
+All 13 release assets matched their SHA-256 digests and the four package
+signatures verified against the client update key.
+
+- On Windows Server 2025 x64, followed the NSIS wizard, used the installed
+  app and confirmed the silent uninstaller removed both executables.
+- On Ubuntu 22.04.5 x64, installed and purged the DEB and ran the AppImage
+  with FUSE and with `--appimage-extract-and-run`. Documented the host
+  graphics libraries required on a minimal Ubuntu installation.
+- In each [desktop scenario](docs/smoke-test.md#published-packages), the
+  reader restored the two page images in right-to-left order at 125% zoom
+  after a restart and file rename. Native dialogs handled cancellation,
+  malformed CBZ recovery, MAL XML import and CSV/XML export. Both databases
+  passed SQLite integrity checks.
+- These were automated checks with temporary profiles. Windows 10 and 11,
+  SmartScreen, setup without WebView2 and other Linux distributions remain
+  outside the tested environments.
+
 ## 0.1.5 Preview — 13 December 2026
 
 Published [0.1.5 Preview](https://github.com/Komortes/TanaHub/releases/tag/v0.1.5)

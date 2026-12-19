@@ -30,7 +30,7 @@ Download **[TanaHub 0.1.5 Preview](https://github.com/Komortes/TanaHub/releases/
 Packages include the .NET runtime. You do not need Node, Rust or a .NET SDK to use the app. SHA-256 checksums and an alternative macOS app archive are on the release page. Read [what changed in 0.1.5](docs/releases/0.1.5.md).
 
 > [!NOTE]
-> This is an early preview. macOS builds are ad-hoc signed and not notarized; Windows installers are unsigned. Automated builds and core checks pass on all three platforms; interactive Windows/Linux installation checks are still pending. Read the [installation instructions](docs/getting-started.md#install-or-run) for OS trust warnings, AppImage setup and backing up an existing library.
+> This is an early preview. macOS builds are ad-hoc signed and lack notarization. Windows installers are unsigned. The [desktop checks](docs/smoke-test.md#published-packages) cover the published Windows and Linux packages. Read the [installation instructions](docs/getting-started.md#install-or-run) for OS trust warnings, AppImage setup and backing up an existing library.
 
 ### Your first title
 

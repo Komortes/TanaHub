@@ -7,11 +7,6 @@ on:
         description: Published version (defaults to the checked-out client version)
         type: string
         required: false
-  push:
-    branches: [qa/desktop-installers]
-    paths:
-      - .github/workflows/installer-smoke.yml
-      - scripts/installer-smoke/**
 
 permissions:
   contents: read
