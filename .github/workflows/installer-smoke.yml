@@ -50,20 +50,28 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends xvfb xauth xdotool dbus-x11 openbox python3-pyatspi at-spi2-core
           package="$PWD/artifacts/installer-smoke/${{ matrix.package }}"
+          check_desktop() {
+            dbus-run-session -- xvfb-run -a -s '-screen 0 1440x1000x24 -nolisten tcp' \
+              /usr/bin/python3 -B -u scripts/installer-smoke/linux.py "$@"
+          }
           if [[ "$package" == *.deb ]]; then
             sudo apt-get install -y --no-install-recommends "$package"
-            command=(/usr/bin/tanahub-client)
-          else
-            # The AppImage uses the host's graphics stack. Hosted runners have no desktop.
-            sudo apt-get install -y --no-install-recommends libegl1 libegl-mesa0 libgles2 libgl1 libgl1-mesa-dri
-            command=("$package" --appimage-extract-and-run)
-          fi
-          dbus-run-session -- xvfb-run -a -s '-screen 0 1440x1000x24 -nolisten tcp' \
-            /usr/bin/python3 -B -u scripts/installer-smoke/linux.py "${command[@]}"
-          if [[ "$package" == *.deb ]]; then
+            check_desktop /usr/bin/tanahub-client
             sudo apt-get purge -y tana-hub
             test ! -e /usr/bin/tanahub-client
             test ! -e /usr/bin/TanaHub.Bridge
+          else
+            # The AppImage uses the host's graphics stack. Hosted runners have no desktop.
+            sudo apt-get install -y --no-install-recommends libegl1 libegl-mesa0 libgles2 libgl1 libgl1-mesa-dri
+            echo 'Checking AppImage extraction without FUSE'
+            check_desktop "$package" --appimage-extract-and-run
+            if [[ -r /dev/fuse && -w /dev/fuse ]]; then
+              sudo apt-get install -y --no-install-recommends libfuse2
+              echo 'Checking FUSE launch'
+              check_desktop "$package"
+            else
+              echo '::notice::No /dev/fuse on this runner. Only extract-and-run was exercised.'
+            fi
           fi
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0

@@ -22,6 +22,7 @@ def install(installer, target):
     try:
         wizard.wait("ready", timeout=40)
         forward = wizard.child_window(class_name="Button", control_id=1)
+
         def advance():
             forward.wait("ready", timeout=40)
             print("Installer:", forward.window_text(), flush=True)
@@ -69,6 +70,10 @@ class Windows:
                 raise RuntimeError(f"TanaHub stopped with {self.process.returncode}")
             if self.window.exists(timeout=0.1):
                 root = accessible.window(handle=self.window.handle)
+                if name == "Import MAL XML":
+                    # The WebView2 file button includes its value in the accessible name.
+                    return next((node for node in root.descendants(control_type="Button")
+                                 if node.window_text().split(":", 1)[0] == name and node.is_enabled()), None)
                 for node in root.descendants(title=name):
                     if node.element_info.control_type in ("Button", "SplitButton", "ComboBox") and node.is_enabled():
                         return node
